@@ -1,0 +1,72 @@
+# IonoTTY — RTTY receiver with an MMTTY-compatible remote interface.
+# Windows (Visual Studio 2022, or MinGW-w64): builds ionotty.exe and testhost.exe.
+# Anywhere: builds the offline decoder test and the mkwav tool.
+cmake_minimum_required(VERSION 3.16)
+project(ionotty C)
+set(CMAKE_C_STANDARD 11)
+
+add_library(rttycore STATIC core/rtty_dec.c core/front.c core/spectrum.c core/words.c core/tx.c core/zoomfft.c)
+target_include_directories(rttycore PUBLIC core)
+if(NOT MSVC)
+  target_link_libraries(rttycore PUBLIC m)
+else()
+  target_compile_definitions(rttycore PUBLIC _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+endif()
+
+# Decoder C: e04's DeepRTTY as IonoSpotter runs it (third_party/drtty,
+# GPL-3.0-or-later; the weights MIT, deeprtty.NOTICE). GCC/Clang only:
+# the weights go in with .incbin, the encoder per ISA.
+if(NOT MSVC)
+  option(IONOTTY_DEEP "build decoder C (DeepRTTY)" ON)
+else()
+  set(IONOTTY_DEEP OFF)
+endif()
+if(IONOTTY_DEEP)
+  set(DR third_party/drtty)
+  add_library(drtty_avx2 STATIC ${DR}/drtty_enc_avx2.c)
+  target_include_directories(drtty_avx2 PRIVATE ${DR}/compat ${DR})
+  target_compile_options(drtty_avx2 PRIVATE -O2 -mavx2 -mfma -ffp-contract=off)
+  add_library(drtty STATIC ${DR}/drtty_front.c ${DR}/drtty_kernel.c ${DR}/drtty_merge.c
+              ${DR}/drtty_enc_generic.c ${DR}/drtty_enc_sse.c ${DR}/glue.c core/deep.c)
+  target_include_directories(drtty PUBLIC ${DR}/compat ${DR} core)
+  target_compile_options(drtty PRIVATE -O2 -ffp-contract=off)
+  target_compile_definitions(drtty PRIVATE DRTTY_BLOB_PATH=${CMAKE_CURRENT_SOURCE_DIR}/${DR}/deeprtty.bin)
+  set_source_files_properties(${DR}/glue.c PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${DR}/deeprtty.bin)
+  target_link_libraries(drtty PUBLIC drtty_avx2 rttycore)
+  if(NOT WIN32)
+    target_link_libraries(drtty PUBLIC m)
+  endif()
+endif()
+
+add_executable(test_dec tests/test_dec.c)
+target_link_libraries(test_dec rttycore)
+enable_testing()
+add_test(NAME decoder COMMAND test_dec)
+add_executable(test_tx tests/test_tx.c)
+target_link_libraries(test_tx rttycore)
+add_test(NAME transmitter COMMAND test_tx)
+
+add_executable(mkwav tools/mkwav.c)
+target_link_libraries(mkwav rttycore)
+
+if(WIN32)
+  add_executable(ionotty WIN32 win/main.c win/fsk.c win/tci.c win/dxlog.c)
+  target_compile_definitions(ionotty PRIVATE UNICODE _UNICODE)
+  target_link_libraries(ionotty rttycore gdi32 user32 shell32 ole32 urlmon ws2_32)
+  if(IONOTTY_DEEP)
+    target_link_libraries(ionotty drtty)
+    target_compile_definitions(ionotty PRIVATE IONOTTY_DEEP=1)
+  endif()
+  if(MINGW)
+    target_link_options(ionotty PRIVATE -municode -static)
+  endif()
+  add_executable(testhost win/testhost.c)
+  target_link_libraries(testhost user32)
+endif()
+
+add_executable(decode_wav tools/decode_wav.c)
+target_link_libraries(decode_wav rttycore)
+if(IONOTTY_DEEP)
+  target_link_libraries(decode_wav drtty)
+  target_compile_definitions(decode_wav PRIVATE IONOTTY_DEEP=1)
+endif()
