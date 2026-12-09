@@ -1,9 +1,9 @@
-# IonoTTY 0.7.0: RTTY pro Windows s rozhraním MMTTY
+# IonoTTY 0.8.2: RTTY pro Windows s rozhraním MMTTY
 
 IonoTTY bere zvuk ze zvukové karty nebo přes TCI, dekóduje RTTY a předává
 text loggeru stejně jako **MMTTY v remote režimu**. Logger (N1MM Logger+,
 DXLog a další programy, které umí MMTTY) ho proto může spustit místo
-`MMTTY.EXE`, ovládat jeho parametry, přijímat dekódovaný text a **vysílat**:
+`MMTTY.EXE` (pro DXLog je nutné `ionotty.exe` přejmenovat na `mmtty.exe`), ovládat jeho parametry, přijímat dekódovaný text a **vysílat**:
 FSK přes krabičku EasyFSK/TinyFSK, nebo AFSK přes TCI.
 
 Dekodér je převzatý z projektu **IonoSpotter** (ok1hra/ionospotter,
@@ -171,7 +171,14 @@ na záložce *Digital Modes* nastavte cestu k MMTTY na `C:\IonoTTY\ionotty.exe`
 otevře se přes nastavení MMTTY v Digital Interface.
 
 **DXLog:** v *Options > RTTY Configuration* vyberte jako dekodér MMTTY
-a zadejte cestu k EXE. Okno dekodéru otevřete z menu *Windows*. Při SO2R
+a zadejte cestu k EXE.
+
+> **Důležité:** pokud chcete v DXLogu používat IonoTTY místo MMTTY jako
+> hlavní dekodér, musíte `ionotty.exe` přejmenovat na **`mmtty.exe`**
+> a v DXLogu zadat cestu k tomuto souboru. Nastavení zůstává
+> v `ionotty.ini` vedle EXE, název EXE na něj nemá vliv.
+
+ Okno dekodéru otevřete z menu *Windows*. Při SO2R
 pusťte dvě kopie z různých složek, jednu s kanálem Left a druhou s Right.
 
 > Přesné názvy položek menu se mezi verzemi loggerů liší. Výše uvedené je
