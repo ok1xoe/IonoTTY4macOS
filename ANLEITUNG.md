@@ -362,7 +362,7 @@ erledigt sie selbst.
 | `deeprtty.NOTICE` | Lizenz der DeepRTTY-Gewichte (MIT) |
 | `testhost.exe` | emulierter Logger zum Testen ohne N1MM/DXLog |
 | `decode_wav.exe` | dekodiert eine WAV-Datei von der Kommandozeile (`IONOTTY_DEC=A/B/C`) |
-| `testsets/` (auf GitHub) | Testaufnahmen mit Referenztext |
+| `WAV-test/` (auf GitHub) | Testaufnahmen mit Referenztext |
 
 Kontakt und Rückmeldungen: honza@ok2zaw.com, https://github.com/ok2zaw/IonoTTY
 

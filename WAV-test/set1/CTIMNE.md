@@ -42,7 +42,7 @@ o 10,8 dB nižší).
 2. Pro každou nahrávku vymažte okno dekodéru, přehrajte celý soubor
    a text uložte jako `NN_název.<dekodér>.txt`, např.
    `05_awgn_0dB.gritty.txt` nebo `05_awgn_0dB.2tone.txt`.
-3. Spusťte `python tools/score.py testsets/set1` a dostanete tabulku. U každého dekodéru je
+3. Spusťte `python tools/score.py WAV-test/set1` a dostanete tabulku. U každého dekodéru je
    **CER** (podíl chybných znaků), **calls** (kolik značek přišlo přesně)
    a **nrs** (kolik pořadových čísel přišlo přesně).
 

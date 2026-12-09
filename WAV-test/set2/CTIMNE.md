@@ -20,7 +20,7 @@ Devět situací, každá při SNR **−6, −8 a −10 dB** (v pásmu 3 kHz):
 | 09 / 18 / 27 | únik CCIR moderate a k tomu RTTY QRM o 250 Hz výš, o 6 dB silnější |
 
 Postup porovnání je stejný jako u sady 1: text z každého dekodéru ulož
-jako `NN_název.<dekodér>.txt` a spusť `python tools/score.py testsets/set2`.
+jako `NN_název.<dekodér>.txt` a spusť `python tools/score.py WAV-test/set2`.
 Výsledky starších verzí tu nejsou, vytvoříte je `tools/decode_wav`.
 
 Pro představu: −10 dB v pásmu 3 kHz odpovídá asi +0,8 dB v pásmu 250 Hz,

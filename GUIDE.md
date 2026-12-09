@@ -348,7 +348,7 @@ to upper case. It handles LTRS/FIGS shifts and the 1.5 stop bits by itself.
 | `deeprtty.NOTICE` | licence of the DeepRTTY weights (MIT) |
 | `testhost.exe` | emulated logger for testing without N1MM/DXLog |
 | `decode_wav.exe` | decodes a WAV file from the command line (`IONOTTY_DEC=A/B/C`) |
-| `testsets/` (on GitHub) | test recordings with reference text |
+| `WAV-test/` (on GitHub) | test recordings with reference text |
 
 Contact and feedback: honza@ok2zaw.com, https://github.com/ok2zaw/IonoTTY
 

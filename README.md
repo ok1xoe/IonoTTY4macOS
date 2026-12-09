@@ -246,7 +246,7 @@ TESTHOST_TX="CQ TEST OK2ZAW K" TESTHOST_TX_AT=4 testhost.exe ionotty.exe 20
 
 It prints the received text and `PASS` or `FAIL`. `tools/` contains
 emulators of the box (`tinyfsk_emu.py`, on a pty for Wine) and of a TCI
-server (`tci_emu.py`, records the transmitted audio to WAV). `testsets/`
+server (`tci_emu.py`, records the transmitted audio to WAV). `WAV-test/`
 holds RTTY test recordings with reference text (`tools/gen_testset.py`,
 `tools/score.py`).
 

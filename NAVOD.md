@@ -330,7 +330,7 @@ Přepínání LTRS/FIGS a 1,5 stop bitu řeší sama.
 | `deeprtty.NOTICE` | licence vah DeepRTTY (MIT) |
 | `testhost.exe` | emulovaný logger pro zkoušku bez N1MM/DXLog |
 | `decode_wav.exe` | dekóduje WAV soubor z příkazové řádky (`IONOTTY_DEC=A/B/C`) |
-| `testsets/` (na GitHubu) | testovací nahrávky s referenčním textem |
+| `WAV-test/` (na GitHubu) | testovací nahrávky s referenčním textem |
 
 Kontakt a připomínky: honza@ok2zaw.com, https://github.com/ok2zaw/IonoTTY
 
