@@ -53,8 +53,8 @@
 #include "mmtty_proto.h"
 
 #define APP_NAME    L"IonoTTY by OK2ZAW"
-#define APP_VERSION "0.8.3"
-#define APP_VERSION_W L"0.8.3"
+#define APP_VERSION "0.8.4"
+#define APP_VERSION_W L"0.8.4"
 #define VERID       "Ver1.70"        /* what hosts read from verMMTTY      */
 #define AUDIO_FS    11025.0
 #define TICK_MS     100
@@ -2626,9 +2626,18 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     } else if (id == ID_M_EXIT) {
       PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
     } else if (id == ID_M_ABOUT) {
-      MessageBoxW(g_hwnd, L"IonoTTY by OK2ZAW, version " APP_VERSION_W L"\nRTTY terminal with the MMTTY remote interface\n"
-                  L"(N1MM+, DXLog), TX via TCI or EasyFSK/TinyFSK.\n\nGPL-3.0-or-later.",
-                  L"About IonoTTY", MB_OK | MB_ICONINFORMATION);
+      MessageBoxW(g_hwnd,
+                  L"IonoTTY by OK2ZAW, version " APP_VERSION_W L"\n\n"
+                  L"RTTY decoder with MMTTY compatible API. Support for FSK TNC - TinyFSK and EasyFSK, EasyFSK PLUS. "
+                  L"Including interface for N1MM+ and DXlog.\n\n"
+                  L"Inspired by Dan OK1HRA and https://ok1hra.github.io/ionospotter/\n"
+                  L"Please visit https://github.com/ok2zaw/IonoTTY\n"
+                  L"and https://hamparts.shop\n"
+                  L"Thanks to DeepRTTY.\n\n"
+                  L"Any comments are welcome at honza@ok2zaw.com\n\n"
+                  L"VY73 Jan OK2ZAW\n\n"
+                  L"GPL-3.0-or-later. DeepRTTY model weights: MIT (see deeprtty.NOTICE).",
+                  L"About IonoTTY by OK2ZAW", MB_OK | MB_ICONINFORMATION);
     } else if ((id == ID_LEAD || id == ID_TAIL) && code == EN_KILLFOCUS) {
       wchar_t b[32];
       GetWindowTextW(id == ID_LEAD ? h_lead : h_tail, b, 32);

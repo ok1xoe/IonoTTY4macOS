@@ -1,4 +1,4 @@
-# IonoTTY by OK2ZAW (0.8.3): RTTY pro Windows s rozhraním MMTTY
+# IonoTTY by OK2ZAW (0.8.4): RTTY pro Windows s rozhraním MMTTY
 
 IonoTTY bere zvuk ze zvukové karty nebo přes TCI, dekóduje RTTY a předává
 text loggeru stejně jako **MMTTY v remote režimu**. Logger (N1MM Logger+,
@@ -304,6 +304,7 @@ licencí MIT, viz `third_party/drtty/deeprtty.NOTICE` (přiložen i u EXE).
 
 ## Změny
 
+- **0.8.4:** nový text v Help → About.
 - **0.8.3:** název „IonoTTY by OK2ZAW“ v titulku okna, Settings a About.
 - **0.8.2:** Logger A+C / B+C: text C jde ven po slovech, ne až po celém
   řádku nebo 60 znacích. Když živý dekodér přes 1 s mlčí, text C plyne
