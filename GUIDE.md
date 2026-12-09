@@ -1,6 +1,6 @@
 # IonoTTY by OK2ZAW: user guide
 
-Program version 0.8.5. This guide describes what IonoTTY can do and how to
+Program version 0.9.0. This guide describes what IonoTTY can do and how to
 connect it to a logger and a radio. At the end it shows what the
 communication with the DXLog windows and with the EasyFSK/TinyFSK box looks
 like.
@@ -118,6 +118,7 @@ A decoder that is switched off disappears together with its pane.
 | AFSK lead / tail ms | AFSK lead-in and tail when transmitting over TCI |
 | Mark / shift / baud, HAM | tuning; HAM sets 2125 / 170 / 45.45 |
 | DXLog UDP | Send text (on/off), IP address and port of the DXLog window |
+| Per decoder UDP | C, A, B: each decoder sends its own text to its own port (default 52061, 52062, 52063, off) |
 | AFC, Rev, UOS, SQ, WF | are here when the Controls bar is hidden |
 | SCP, -> logger, Get SCP | call suggestions from MASTER.SCP; “-> logger” also sends them to the logger |
 | Logger: A / B / C / A+C / B+C | which pane’s text goes to the logger |
@@ -138,12 +139,22 @@ Short explanation of the switches:
 The same text goes to the logger over the MMTTY interface and to the DXLog
 window over UDP.
 
-- **C** (default for a new installation): text from DeepRTTY. It flows
+- **C** (the default, since 0.9.0 also for older settings): text from DeepRTTY. It flows
   smoothly, a few characters every half second.
 - **A** or **B**: text of that decoder, character by character.
 - **A+C**, **B+C**: live text from A (B), with words from C inserted
   between its words on a line of their own. When the live decoder has been
   silent for more than 1 s, the C text flows straight through.
+
+When C cannot run (switched off, or set to anything other than 45.45 Bd /
+170 Hz), the logger gets the text from A instead of C.
+
+**Output from every decoder (since 0.9.0):** in Settings → **Per decoder
+UDP** each decoder can send its own text to its own UDP port, independently
+of the Logger choice. Another window can connect to each port, typically
+another “Ext RTTY decoder” window in DXLog. The format is the same as for the
+main output (`HELLO|IonoTTY 0.9.0 C`, `TXT|…`, `CALL|…`, `CLR|`); the IP
+address is shared with DXLog UDP. Default ports: C 52061, A 52062, B 52063.
 
 > [!TIP]
 > For smooth text choose **C**. A+C is useful when you want to see the fast
@@ -188,6 +199,10 @@ entry line.
    (`port=52060`). For DXLog on another PC enter that PC’s IP address.
 
 This window can be used next to the DXLog main decoder, or without it.
+
+To see the text of every decoder separately in DXLog, turn on **Per decoder
+UDP** in IonoTTY (C 52061, A 52062, B 52063) and connect a window to each
+port.
 
 ### 6.5 FSK transmit through EasyFSK / TinyFSK / EasyFSK PLUS
 1. Connect the box over USB. It keys the radio’s FSK and PTT by itself.
@@ -240,7 +255,7 @@ double-clicks the call and then clears the pane:
 
 ```
 time     datagram (what arrives on UDP port 52060)
-0.000 s  HELLO|IonoTTY 0.8.5↵           ← program start / Send text on
+0.000 s  HELLO|IonoTTY 0.9.0↵           ← program start / Send text on
 2.400 s  TXT|CQ ↵                       ← after a space, the space is kept
 2.550 s  TXT|TE↵                        ← 150 ms without a space
 2.850 s  TXT|ST ↵
@@ -260,7 +275,7 @@ Check without DXLog: close the window in DXLog and run
 python -c "import socket;s=socket.socket(2,2);s.bind(('127.0.0.1',52060));[print(s.recv(2000)) for _ in iter(int,1)]"
 ```
 
-It prints e.g. `b'HELLO|IonoTTY 0.8.5\n'`, `b'TXT|CQ \n'` and so on.
+It prints e.g. `b'HELLO|IonoTTY 0.9.0\n'`, `b'TXT|CQ \n'` and so on.
 
 ### 8.2 DXLog / N1MM main decoder (MMTTY interface)
 

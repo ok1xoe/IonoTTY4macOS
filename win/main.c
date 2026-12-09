@@ -53,8 +53,8 @@
 #include "mmtty_proto.h"
 
 #define APP_NAME    L"IonoTTY by OK2ZAW"
-#define APP_VERSION "0.8.5"
-#define APP_VERSION_W L"0.8.5"
+#define APP_VERSION "0.9.0"
+#define APP_VERSION_W L"0.9.0"
 #define VERID       "Ver1.70"        /* what hosts read from verMMTTY      */
 #define AUDIO_FS    11025.0
 #define TICK_MS     100
@@ -97,6 +97,8 @@ typedef struct {
   /* 0.8.0: decoded text to DXLog's "Ext RTTY decoder" window over UDP */
   int     dxl_on, dxl_port;
   wchar_t dxl_host[64];
+  /* 0.9.0: each decoder's own text on its own UDP port (by pane: A, B, C) */
+  int     dxp_on[3], dxp_port[3];
 } Settings;
 
 static Settings S = {
@@ -191,6 +193,18 @@ static void settings_load(void) {
   S.dxl_port = ini_get_i(L"dxlog_udp_port", 52060);
   if (S.dxl_port < 1025 || S.dxl_port > 65535) S.dxl_port = 52060;
   GetPrivateProfileStringW(g_sec, L"dxlog_udp_host", L"127.0.0.1", S.dxl_host, 64, g_ini);
+  {
+    static const wchar_t *on[3] = { L"udp_a", L"udp_b", L"udp_c" }, *po[3] = { L"udp_a_port", L"udp_b_port", L"udp_c_port" };
+    static const int def[3] = { 52062, 52063, 52061 };
+    for (int k = 0; k < 3; k++) {
+      S.dxp_on[k] = ini_get_i(on[k], 0) != 0;
+      S.dxp_port[k] = ini_get_i(po[k], def[k]);
+      if (S.dxp_port[k] < 1025 || S.dxp_port[k] > 65535) S.dxp_port[k] = def[k];
+    }
+  }
+  /* 0.9.0: DeepRTTY (C) becomes the logger's decoder once, also for older
+   * settings; later choices stay */
+  if (!ini_get_i(L"default_c_090", 0)) { S.to_app = 2; S.deep_on = 1; }
   S.fsize[0] = ini_get_i(L"font_a", S.fsize[0]);
   S.fsize[1] = ini_get_i(L"font_b", S.fsize[1]);
   S.fsize[2] = ini_get_i(L"font_c", S.fsize[2]);
@@ -236,6 +250,11 @@ static void settings_save(void) {
   ini_set_i(L"decoder_b", S.dec_b);
   ini_set_i(L"dxlog_udp", S.dxl_on);
   ini_set_i(L"dxlog_udp_port", S.dxl_port);
+  ini_set_i(L"default_c_090", 1);
+  {
+    static const wchar_t *on[3] = { L"udp_a", L"udp_b", L"udp_c" }, *po[3] = { L"udp_a_port", L"udp_b_port", L"udp_c_port" };
+    for (int k = 0; k < 3; k++) { ini_set_i(on[k], S.dxp_on[k]); ini_set_i(po[k], S.dxp_port[k]); }
+  }
   WritePrivateProfileStringW(g_sec, L"dxlog_udp_host", S.dxl_host, g_ini);
   ini_set_i(L"font_a", S.fsize[0]);
   ini_set_i(L"font_b", S.fsize[1]);
@@ -823,6 +842,7 @@ enum {
   ID_RXIN, ID_TXOUT, ID_COM, ID_TCIADDR, ID_TXTEXT, ID_TXSEND, ID_TXSTOP, ID_WF,
   ID_LEAD, ID_TAIL, ID_SETCLOSE, ID_CLRA, ID_CLRB, ID_CLRC, ID_RXC,
   ID_TCILOG, ID_TCILOGCOPY, ID_TCILOGCLR, ID_TCIRECON, ID_DXL, ID_DXLHOST, ID_DXLPORT,
+  ID_DXP0 = 940, ID_DXPP0 = 950,      /* + pane: per-decoder UDP on / port */
   ID_FMINUS = 260, ID_FPLUS = 270,   /* + pane */
   /* menu (0.5.2) */
   ID_M_EXIT = 300, ID_M_WF, ID_M_SETTINGS, ID_M_SCPDL, ID_M_ABOUT, ID_M_CLEAR, ID_M_AGC, ID_M_DEEP, ID_M_DEEPLOW, ID_M_DECA, ID_M_DECB, ID_M_TXBAR, ID_M_CTLBAR, ID_M_SPEC,
@@ -839,7 +859,7 @@ static HWND h_device, h_source, h_mark, h_shift, h_baud, h_afc, h_rev, h_uos, h_
             h_rxin, h_txout, h_com, h_tciaddr, h_txtext, h_txsend, h_txstop, h_txstat, h_wf,
             h_lead, h_tail, h_clr[NPANE], h_fm[NPANE], h_fp[NPANE], h_ctlnote,
             h_tcilog, h_tcilogbtn, h_tcilogcopy, h_tcilogclr, h_tcirecon,
-            h_dxl, h_dxlhost, h_dxlport;
+            h_dxl, h_dxlhost, h_dxlport, h_dxp[3], h_dxpp[3];
 static int      g_tcilog_open;          /* 0.7.1: Settings → TCI log expanded */
 static unsigned g_tcilog_serial = ~0u;
 static HFONT    g_logfont;
@@ -898,6 +918,12 @@ static void ui_sync(void) {
   EnableWindow(h_com, S.tx_out == 2);
   EnableWindow(h_tciaddr, S.tx_out == 1 || S.rx_in == 1);
   SendMessageW(h_dxl, BM_SETCHECK, S.dxl_on ? BST_CHECKED : BST_UNCHECKED, 0);
+  for (int k = 0; k < 3; k++) {
+    wchar_t pb[16];
+    SendMessageW(h_dxp[k], BM_SETCHECK, S.dxp_on[k] ? BST_CHECKED : BST_UNCHECKED, 0);
+    swprintf(pb, 16, L"%d", S.dxp_port[k]);
+    SetWindowTextW(h_dxpp[k], pb);
+  }
   {
     wchar_t b[160];
     SetWindowTextW(h_dxlhost, S.dxl_host);
@@ -1415,7 +1441,7 @@ static HWND mk(const wchar_t *cls, const wchar_t *txt, DWORD style, int id) {
 static HWND *const g_ctl[] = { &h_afc, &h_rev, &h_uos, &h_sq, &h_wf, &h_scp, &h_scp2app, &h_scpdl, &h_toapp };
 #define NCTL ((int)(sizeof g_ctl / sizeof g_ctl[0]))
 static const int g_ctl_w[NCTL] = { 50, 50, 50, 44, 44, 46, 72, 58, 100 };
-#define SET_CTL_Y 332
+#define SET_CTL_Y 364
 static void ctl_place(void) {
   HWND par = S.show_ctl ? g_hwnd : g_set;
   int x = 12, y = SET_CTL_Y;
@@ -1813,6 +1839,18 @@ static void ui_create(void) {
   MoveWindow(h_dxl, 140, 266, 78, 24, TRUE);
   MoveWindow(h_dxlhost, 222, 267, 130, 22, TRUE);
   MoveWindow(h_dxlport, 358, 267, 62, 22, TRUE);
+  set_label(300, L"Per decoder UDP:");
+  {
+    static const int order[3] = { 2, 0, 1 };      /* shown as C, A, B */
+    static const wchar_t *nm[3] = { L"A", L"B", L"C" };
+    for (int j = 0; j < 3; j++) {
+      const int k = order[j];
+      h_dxp[k] = mk(L"BUTTON", nm[k], BS_AUTOCHECKBOX | WS_TABSTOP, ID_DXP0 + k);
+      h_dxpp[k] = mk(L"EDIT", L"", ES_NUMBER | WS_TABSTOP, ID_DXPP0 + k);
+      MoveWindow(h_dxp[k], 140 + j * 96, 298, 34, 24, TRUE);
+      MoveWindow(h_dxpp[k], 176 + j * 96, 299, 54, 22, TRUE);
+    }
+  }
   MoveWindow(h_mark, 140, 232, 52, 22, TRUE);
   MoveWindow(h_shift, 198, 232, 60, 200, TRUE);
   MoveWindow(h_baud, 264, 232, 70, 200, TRUE);
@@ -1996,6 +2034,16 @@ static int    g_tx_pending;         /* chars handed over, not yet keyed    */
 static Fsk   *g_fsk;
 static Tci   *g_tci;
 static Dxl   *g_dxl;                /* 0.8.0: text to DXLog over UDP */
+static Dxl   *g_dxp[3];             /* 0.9.0: each decoder on its own port */
+
+static void dxp_open(int k) {
+  if (g_dxp[k]) { dxl_stop(g_dxp[k]); g_dxp[k] = NULL; }
+  if (!S.dxp_on[k]) return;
+  char host[128], hello[64];
+  WideCharToMultiByte(CP_UTF8, 0, S.dxl_host, -1, host, sizeof host, NULL, NULL);
+  snprintf(hello, sizeof hello, "IonoTTY " APP_VERSION " %c", "ABC"[k]);
+  g_dxp[k] = dxl_start(host, S.dxp_port[k], hello);
+}
 
 static void dxl_open(void) {
   if (g_dxl) { dxl_stop(g_dxl); g_dxl = NULL; }
@@ -2003,6 +2051,10 @@ static void dxl_open(void) {
   char host[128];
   WideCharToMultiByte(CP_UTF8, 0, S.dxl_host, -1, host, sizeof host, NULL, NULL);
   g_dxl = dxl_start(host, S.dxl_port, "IonoTTY " APP_VERSION);
+}
+static void dxl_open_all(void) {
+  dxl_open();
+  for (int k = 0; k < 3; k++) dxp_open(k);
 }
 
 /* a character of the logger's text: to the MMTTY host and to DXLog */
@@ -2034,6 +2086,7 @@ static void pick_call(int k) {
   c[n] = 0;
   if (n < 3 || n > 15 || !dig || !let) return;
   dxl_cmd(g_dxl, "CALL", c);
+  dxl_cmd(g_dxp[k], "CALL", c);
 }
 static CRITICAL_SECTION g_txlock;   /* g_rtx, g_afsk, g_tx_end (TCI thread) */
 static RttyTx *g_rtx;
@@ -2546,7 +2599,10 @@ static void on_tick(void) {
   /* to the logger: one window live (A, B or C), or with "A+C"/"B+C" the
    * live one plus C's copy on lines of its own, put in between the live
    * text's words (mix_c) */
-  const int live = S.to_app <= 2 ? S.to_app : S.to_app - 3;
+  int live = S.to_app <= 2 ? S.to_app : S.to_app - 3;
+  /* 0.9.0: "Logger: C" while C can't run (off, not 45.45/170, no network):
+   * A goes to the logger instead */
+  if (live == 2 && g_deep_state != 1) live = 0;
   for (int k = 0; k < NPANE; k++) {
     /* MMTTY's SQ; not on C, whose text is seconds behind the level */
     if (k < NDEC && n[k] && S.sq && g_level < S.sqlvl) n[k] = 0;
@@ -2563,6 +2619,7 @@ static void on_tick(void) {
         }
       }
       rx_char(k, &text[k][i]);
+      dxl_char(g_dxp[k], text[k][i].c);        /* the decoder's own output */
       if (to_app) {
         /* back from C flowing alone: the live text on a new line */
         if (S.to_app >= 3 && g_mix_src && g_mix_last != '\r' && g_mix_last != '\n') { logger_char('\r'); logger_char('\n'); }
@@ -2741,9 +2798,11 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
       SetWindowTextW(h_rx[k], L"");
       g_pane[k].run_n = 0;
       if (k == (S.to_app <= 2 ? S.to_app : S.to_app - 3) || (k == 2 && S.to_app >= 3)) logger_clr();
+      dxl_cmd(g_dxp[k], "CLR", "");
     } else if (id == ID_M_CLEAR) {
       for (int k = 0; k < NPANE; k++) { SetWindowTextW(h_rx[k], L""); g_pane[k].run_n = 0; }
       logger_clr();
+      for (int j = 0; j < 3; j++) dxl_cmd(g_dxp[j], "CLR", "");
     } else if (id == ID_M_EXIT) {
       PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
     } else if (id == ID_M_ABOUT) {
@@ -2767,6 +2826,21 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
       backends_open();
       EnableWindow(h_com, S.tx_out == 2);
       EnableWindow(h_tciaddr, S.tx_out == 1 || S.rx_in == 1);
+    } else if (id >= ID_DXP0 && id < ID_DXP0 + 3 && code == BN_CLICKED) {
+      const int k = id - ID_DXP0;
+      S.dxp_on[k] = SendMessageW(h_dxp[k], BM_GETCHECK, 0, 0) == BST_CHECKED;
+      dxp_open(k);
+    } else if (id >= ID_DXPP0 && id < ID_DXPP0 + 3 && code == EN_KILLFOCUS) {
+      const int k = id - ID_DXPP0;
+      wchar_t b[16];
+      GetWindowTextW(h_dxpp[k], b, 16);
+      const int port = _wtoi(b);
+      if (port >= 1025 && port <= 65535 && port != S.dxp_port[k]) {
+        S.dxp_port[k] = port;
+        dxp_open(k);
+      }
+      swprintf(b, 16, L"%d", S.dxp_port[k]);
+      SetWindowTextW(h_dxpp[k], b);
     } else if (id == ID_DXL && code == BN_CLICKED) {
       S.dxl_on = SendMessageW(h_dxl, BM_GETCHECK, 0, 0) == BST_CHECKED;
       dxl_open();
@@ -2778,7 +2852,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
       if (h[0] && port >= 1025 && port <= 65535 && (wcscmp(h, S.dxl_host) || port != S.dxl_port)) {
         wcsncpy(S.dxl_host, h, 63);
         S.dxl_port = port;
-        dxl_open();
+        dxl_open_all();
       }
       SetWindowTextW(h_dxlhost, S.dxl_host);     /* a bad value reverts */
       swprintf(b, 16, L"%d", S.dxl_port);
@@ -2821,6 +2895,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     } else if (id == ID_CLEAR) {
       for (int k = 0; k < NPANE; k++) { SetWindowTextW(h_rx[k], L""); g_pane[k].run_n = 0; }
       logger_clr();
+      for (int j = 0; j < 3; j++) dxl_cmd(g_dxp[j], "CLR", "");
     }
     return 0;
   }
@@ -2841,6 +2916,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     tx_abort();
     backends_close();
     if (g_dxl) { dxl_stop(g_dxl); g_dxl = NULL; }
+    for (int k = 0; k < 3; k++) if (g_dxp[k]) { dxl_stop(g_dxp[k]); g_dxp[k] = NULL; }
     WINDOWPLACEMENT wp = { sizeof wp };
     if (GetWindowPlacement(h, &wp)) {
       S.win_x = wp.rcNormalPosition.left;
@@ -2919,7 +2995,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
   if (!h) return 1;
   audio_start();
   backends_open();
-  dxl_open();
+  dxl_open_all();
 #ifdef IONOTTY_DEEP
   CreateThread(NULL, 0, deep_thread, NULL, 0, NULL);
 #endif

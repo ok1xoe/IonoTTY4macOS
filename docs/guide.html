@@ -8,7 +8,7 @@
 </head><body>
 <section id="ionotty-by-ok2zaw-user-guide" class="level1">
 <h1>IonoTTY by OK2ZAW: user guide</h1>
-<p>Program version 0.8.5. This guide describes what IonoTTY can do and
+<p>Program version 0.9.0. This guide describes what IonoTTY can do and
 how to connect it to a logger and a radio. At the end it shows what the
 communication with the DXLog windows and with the EasyFSK/TinyFSK box
 looks like.</p>
@@ -183,15 +183,20 @@ Reconnect, Copy and Clear buttons</td>
 <td>Send text (on/off), IP address and port of the DXLog window</td>
 </tr>
 <tr class="odd">
+<td>Per decoder UDP</td>
+<td>C, A, B: each decoder sends its own text to its own port (default
+52061, 52062, 52063, off)</td>
+</tr>
+<tr class="even">
 <td>AFC, Rev, UOS, SQ, WF</td>
 <td>are here when the Controls bar is hidden</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>SCP, -&gt; logger, Get SCP</td>
 <td>call suggestions from MASTER.SCP; “-&gt; logger” also sends them to
 the logger</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Logger: A / B / C / A+C / B+C</td>
 <td>which pane’s text goes to the logger</td>
 </tr>
@@ -221,8 +226,9 @@ logger.</li>
 <p>The same text goes to the logger over the MMTTY interface and to the
 DXLog window over UDP.</p>
 <ul>
-<li><strong>C</strong> (default for a new installation): text from
-DeepRTTY. It flows smoothly, a few characters every half second.</li>
+<li><strong>C</strong> (the default, since 0.9.0 also for older
+settings): text from DeepRTTY. It flows smoothly, a few characters every
+half second.</li>
 <li><strong>A</strong> or <strong>B</strong>: text of that decoder,
 character by character.</li>
 <li><strong>A+C</strong>, <strong>B+C</strong>: live text from A (B),
@@ -230,6 +236,16 @@ with words from C inserted between its words on a line of their own.
 When the live decoder has been silent for more than 1 s, the C text
 flows straight through.</li>
 </ul>
+<p>When C cannot run (switched off, or set to anything other than 45.45
+Bd / 170 Hz), the logger gets the text from A instead of C.</p>
+<p><strong>Output from every decoder (since 0.9.0):</strong> in Settings
+→ <strong>Per decoder UDP</strong> each decoder can send its own text to
+its own UDP port, independently of the Logger choice. Another window can
+connect to each port, typically another “Ext RTTY decoder” window in
+DXLog. The format is the same as for the main output
+(<code>HELLO|IonoTTY 0.9.0 C</code>, <code>TXT|…</code>,
+<code>CALL|…</code>, <code>CLR|</code>); the IP address is shared with
+DXLog UDP. Default ports: C 52061, A 52062, B 52063.</p>
 <div class="note"><span class="label">Tip</span><p>For smooth text choose <strong>C</strong>. A+C is useful when
 you want to see the fast A and at the same time the more accurate copy
 from C.</p></div>
@@ -288,6 +304,9 @@ address.</li>
 </ol>
 <p>This window can be used next to the DXLog main decoder, or without
 it.</p>
+<p>To see the text of every decoder separately in DXLog, turn on
+<strong>Per decoder UDP</strong> in IonoTTY (C 52061, A 52062, B 52063)
+and connect a window to each port.</p>
 </section>
 <section id="65-fsk-transmit-through-easyfsk--tinyfsk--easyfsk-plus"
 class="level3">
@@ -388,7 +407,7 @@ waiting.</p>
 <p>Example sequence when IonoTTY decodes <code>CQ TEST OK2ZAW</code>,
 the user double-clicks the call and then clears the pane:</p>
 <pre><code>time     datagram (what arrives on UDP port 52060)
-0.000 s  HELLO|IonoTTY 0.8.5↵           ← program start / Send text on
+0.000 s  HELLO|IonoTTY 0.9.0↵           ← program start / Send text on
 2.400 s  TXT|CQ ↵                       ← after a space, the space is kept
 2.550 s  TXT|TE↵                        ← 150 ms without a space
 2.850 s  TXT|ST ↵
@@ -401,7 +420,7 @@ the user double-clicks the call and then clears the pane:</p>
 <code>CLR</code> clears the window.</p>
 <p>Check without DXLog: close the window in DXLog and run</p>
 <pre><code>python -c &quot;import socket;s=socket.socket(2,2);s.bind((&#39;127.0.0.1&#39;,52060));[print(s.recv(2000)) for _ in iter(int,1)]&quot;</code></pre>
-<p>It prints e.g. <code>b'HELLO|IonoTTY 0.8.5\n'</code>,
+<p>It prints e.g. <code>b'HELLO|IonoTTY 0.9.0\n'</code>,
 <code>b'TXT|CQ \n'</code> and so on.</p>
 </section>
 <section id="82-dxlog--n1mm-main-decoder-mmtty-interface"

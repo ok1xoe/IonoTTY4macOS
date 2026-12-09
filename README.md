@@ -1,4 +1,4 @@
-# IonoTTY by OK2ZAW (0.8.5): RTTY for Windows with an MMTTY interface
+# IonoTTY by OK2ZAW (0.9.0): RTTY for Windows with an MMTTY interface
 
 IonoTTY takes audio from a sound card or over TCI, decodes RTTY and passes
 the text to a logger exactly like **MMTTY in remote mode**. A logger
@@ -129,10 +129,15 @@ port `52060`, stored as `dxlog_udp`, `dxlog_udp_host`, `dxlog_udp_port`).
 IonoTTY sends the same text as to the logger (according to *Logger:
 A/B/C/A+C/B+C*):
 
-- `HELLO|IonoTTY 0.8.5` at start-up and when switched on,
+- `HELLO|IonoTTY 0.9.0` at start-up and when switched on,
 - `TXT|…` running text, a new line inside as the two characters `\n`,
 - `CALL|<call>` after a double-click on a call in any decoder pane,
 - `CLR|` after clearing the pane that goes to the logger.
+
+**Per decoder UDP** (0.9.0): each decoder (C, A, B) can also send its own
+text to its own port (default 52061, 52062, 52063, off; ini `udp_c`,
+`udp_a`, `udp_b` and `udp_*_port`), so more windows can connect, e.g.
+one DXLog window per decoder.
 
 Text is sent after a space or end of line, at the latest 150 ms after the
 first waiting character, or when 200 characters are waiting. A separate
@@ -313,6 +318,9 @@ shipped with the EXE).
 
 ## Changelog
 
+- **0.9.0:** per-decoder UDP output (C, A, B each on its own port);
+  DeepRTTY (C) is the default logger decoder, once also for older settings;
+  when C cannot run, the logger gets A.
 - **0.8.5:** own About window with clickable links (web and e-mail).
 - **0.8.4:** new text in Help → About.
 - **0.8.3:** name “IonoTTY by OK2ZAW” in the window title, Settings and About.

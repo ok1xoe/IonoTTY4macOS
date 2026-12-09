@@ -1,6 +1,6 @@
 # IonoTTY by OK2ZAW: návod
 
-Verze programu 0.8.5. Návod popisuje, co IonoTTY umí, jak ho zapojit
+Verze programu 0.9.0. Návod popisuje, co IonoTTY umí, jak ho zapojit
 s loggerem a rádiem, a na konci ukazuje, jak vypadá komunikace s okny
 DXLogu a s krabičkou EasyFSK/TinyFSK.
 
@@ -112,6 +112,7 @@ Vypnutý dekodér zmizí i se svým oknem.
 | AFSK lead / tail ms | náběh a doběh AFSK při vysílání přes TCI |
 | Mark / shift / baud, HAM | ladění; HAM nastaví 2125 / 170 / 45,45 |
 | DXLog UDP | Send text (zap./vyp.), IP adresa a port okna v DXLogu |
+| Per decoder UDP | C, A, B: každý dekodér posílá svůj vlastní text na svůj port (výchozí 52061, 52062, 52063, vypnuto) |
 | AFC, Rev, UOS, SQ, WF | jsou zde, když je skrytý Controls bar |
 | SCP, -> logger, Get SCP | návrhy značek z MASTER.SCP; „-> logger“ je pošle i loggeru |
 | Logger: A / B / C / A+C / B+C | z kterého okna jde text do loggeru |
@@ -130,12 +131,22 @@ Krátké vysvětlení přepínačů:
 
 Stejný text jde do loggeru přes rozhraní MMTTY i do okna DXLogu přes UDP.
 
-- **C** (výchozí pro novou instalaci): text z DeepRTTY. Chodí plynule, po
+- **C** (výchozí, od 0.9.0 i pro starší nastavení): text z DeepRTTY. Chodí plynule, po
   pár znacích každého půl sekundy.
 - **A** nebo **B**: text daného dekodéru, znak po znaku.
 - **A+C**, **B+C**: živý text z A (B) a mezi jeho slova se vkládají slova
   z C na samostatném řádku. Když živý dekodér přes 1 s mlčí, text C plyne
   rovnou.
+
+Když C běžet nemůže (je vypnuté, nebo je nastaveno jiné než 45,45 Bd /
+170 Hz), jde do loggeru místo C text z A.
+
+**Výstup z každého dekodéru (od 0.9.0):** v Settings → **Per decoder UDP**
+může každý dekodér posílat svůj vlastní text na vlastní UDP port, nezávisle
+na volbě Logger. Na každý port se pak dá připojit další okno, typicky další
+okno „Ext RTTY decoder“ v DXLogu. Formát je stejný jako u hlavního výstupu
+(`HELLO|IonoTTY 0.9.0 C`, `TXT|…`, `CALL|…`, `CLR|`), IP adresa je společná
+s DXLog UDP. Výchozí porty: C 52061, A 52062, B 52063.
 
 > [!TIP]
 > Pro plynulý text zvolte **C**. A+C se hodí tehdy, když chcete vidět
@@ -177,6 +188,10 @@ z IonoTTY a kliknutím na značku ji přenese do logovacího řádku.
    (`port=52060`). Pro DXLog na jiném PC zadejte jeho IP adresu.
 
 Toto okno jde použít vedle hlavního dekodéru DXLogu, nebo i bez něj.
+
+Chcete-li v DXLogu vidět text všech dekodérů zvlášť, zapněte v IonoTTY
+**Per decoder UDP** (C 52061, A 52062, B 52063) a ke každému portu připojte
+vlastní okno.
 
 ### 6.5 Vysílání FSK přes EasyFSK / TinyFSK / EasyFSK PLUS
 1. Krabičku připojte přes USB. Klíčuje FSK a PTT rádia sama.
@@ -226,7 +241,7 @@ na značku a pak smaže okno:
 
 ```
 čas      datagram (co přijde na UDP port 52060)
-0,000 s  HELLO|IonoTTY 0.8.5↵           ← start programu / zapnutí Send text
+0,000 s  HELLO|IonoTTY 0.9.0↵           ← start programu / zapnutí Send text
 2,400 s  TXT|CQ ↵                       ← po mezeře, mezera zůstává
 2,550 s  TXT|TE↵                        ← 150 ms bez mezery
 2,850 s  TXT|ST ↵
@@ -246,7 +261,7 @@ Kontrola bez DXLogu: zavřete okno v DXLogu a spusťte
 python -c "import socket;s=socket.socket(2,2);s.bind(('127.0.0.1',52060));[print(s.recv(2000)) for _ in iter(int,1)]"
 ```
 
-Vypíše se např. `b'HELLO|IonoTTY 0.8.5\n'`, `b'TXT|CQ \n'` a tak dále.
+Vypíše se např. `b'HELLO|IonoTTY 0.9.0\n'`, `b'TXT|CQ \n'` a tak dále.
 
 ### 8.2 Hlavní dekodér DXLogu / N1MM (rozhraní MMTTY)
 
