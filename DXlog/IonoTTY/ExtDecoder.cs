@@ -485,9 +485,16 @@ namespace DXLog.net
         private Point GetScrollPos() { var p = Point.Empty; SendMessage(_rtb.Handle, EM_GETSCROLLPOS, IntPtr.Zero, ref p); return p; }
         private void SetScrollPos(Point p) { SendMessage(_rtb.Handle, EM_SETSCROLLPOS, IntPtr.Zero, ref p); }
 
-        private void BeginUpdate() { SendMessage(_rtb.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero); }
+        // Během úprav dočasně vypnout ReadOnly: read-only RichEdit nemusí
+        // programové mazání (SelectedText = "") provést.
+        private void BeginUpdate()
+        {
+            SendMessage(_rtb.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            _rtb.ReadOnly = false;
+        }
         private void EndUpdate()
         {
+            _rtb.ReadOnly = true;
             SendMessage(_rtb.Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
             _rtb.Invalidate();
         }

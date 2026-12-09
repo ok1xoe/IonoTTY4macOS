@@ -105,6 +105,8 @@ In the GRITTY window, **uncertain characters** (GRITTY marks them as weak) are s
 | Callsign color – already in log… | Background of worked callsigns. |
 | Callsign color – not in SCP… | Background of callsigns missing from MASTER.SCP. |
 | Uncertain characters color… | GRITTY window only: text color of weak characters. |
+| Log raw GRITTY data to file | GRITTY window only: writes everything GRITTY sends to `%APPDATA%\DXLog.net\ExtDecoder_gritty_raw.log` (for troubleshooting). |
+| Show raw log file | GRITTY window only: opens the folder with the raw log. |
 | Clear window | Deletes all text in the window. |
 
 All settings are saved automatically, one file per window, in `%APPDATA%\DXLog.net\`:
@@ -135,6 +137,7 @@ scpfile=
 | `callback`, `dupeback`, `unknownback` | Background of new / already logged / not-in-SCP callsigns. |
 | `scpfile` | Path to MASTER.SCP (empty = search automatically). |
 | `weakcolor` | GRITTY only: text color of uncertain characters. |
+| `rawlog` | GRITTY only: 1 = write raw GRITTY data to `ExtDecoder_gritty_raw.log`. |
 
 Do not put comments on the same line as a value.
 
@@ -147,6 +150,7 @@ Do not put comments on the same line as a value.
 | IonoTTY window stays empty | Check that the port is the same in IonoTTY and `ExtDecoder.ini` (default 52060). Check the firewall. |
 | GRITTY window shows *waiting for GRITTY* | GRITTY is not running, or uses a different TCP port than `ExtDecoder_gritty.ini`. |
 | Callsigns are not highlighted | Turn on **Highlight callsigns** in the right-click menu. |
+| GRITTY text looks wrong (doubled letters, short lines) | Turn on **Log raw GRITTY data to file**, let it run for a minute, and send `ExtDecoder_gritty_raw.log` to the author. |
 
 > [!WARNING]
 > DXLog has no documented API for the entry line, so the windows send keystrokes. If another program takes the keyboard focus at that moment, the text can land there instead.

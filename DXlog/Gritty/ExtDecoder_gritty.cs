@@ -32,6 +32,20 @@ namespace DXLog.net
         private string GrittyHost = "127.0.0.1";
         private int UdpPort = 7500;
         private Color WeakCol = Color.FromArgb(120, 120, 120);   // nejisté znaky (Weak)
+        private volatile bool RawLog = false;                      // zápis surových dat z GRITTY do souboru
+        private System.IO.StreamWriter _rawLog;
+        private static string RawLogPath => System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "DXLog.net", "ExtDecoder_gritty_raw.log");
+
+        // Model obsahu okna (bez Tail): text + příznak "weak" pro každý znak.
+        // Opravy z GRITTY (DeleteCount) se provádějí na modelu, okno se pak
+        // přepíše od prvního změněného znaku. Nezávisí to na mazání v RichTextBoxu.
+        private readonly StringBuilder _model = new StringBuilder();
+        private readonly System.Collections.Generic.List<bool> _weak = new System.Collections.Generic.List<bool>();
+        private int _rendered = -1;   // délka modelu, která je právě vykreslená v okně
+
+        private struct CorrChar { public string Ch; public bool NewLine, Weak; public int Del; }
         private string WipeKey = "%w";          // Alt+W; v ini lze změnit: wipekey=...
         private Color BackCol = Color.Black;
         private Color ForeCol = Color.LightGreen;
@@ -145,6 +159,7 @@ namespace DXLog.net
                             break;
                         case "host": if (val.Length > 0) GrittyHost = val; break;
                         case "weakcolor": WeakCol = ParseColor(val, WeakCol); break;
+                        case "rawlog": RawLog = val == "1"; break;
                         case "wipekey": if (val.Length > 0) WipeKey = val; break;
                         case "backcolor": BackCol = ParseColor(val, BackCol); break;
                         case "forecolor": ForeCol = ParseColor(val, ForeCol); break;
@@ -177,6 +192,7 @@ namespace DXLog.net
                     "host=" + GrittyHost,
                     "port=" + UdpPort,
                     "weakcolor=" + ColorTranslator.ToHtml(WeakCol),
+                    "rawlog=" + (RawLog ? "1" : "0"),
                     "wipekey=" + WipeKey,
                     "backcolor=" + ColorTranslator.ToHtml(BackCol),
                     "forecolor=" + ColorTranslator.ToHtml(ForeCol),
@@ -212,6 +228,7 @@ namespace DXLog.net
             _rtb.SelectionColor = ForeCol;
             _rtb.SelectionFont = _rtb.Font;
             _rtb.Select(ss, sl);
+            if (_rendered >= 0 && _model.Length > 0) Render(0, true);
         }
 
         private void BuildMenu()
@@ -235,6 +252,14 @@ namespace DXLog.net
             m.Items.Add("Callsign color – already in log…", null, (o, e) => PickHl(1));
             m.Items.Add("Callsign color – not in SCP…", null, (o, e) => PickHl(2));
             m.Items.Add("Uncertain characters color…", null, (o, e) => PickHl(3));
+            m.Items.Add(new ToolStripSeparator());
+            var rl = new ToolStripMenuItem("Log raw GRITTY data to file") { Checked = RawLog, CheckOnClick = true };
+            rl.CheckedChanged += (o, e) => { RawLog = rl.Checked; SaveConfig(); };
+            m.Items.Add(rl);
+            m.Items.Add("Show raw log file", null, (o, e) =>
+            {
+                try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + RawLogPath + "\""); } catch { }
+            });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add("Clear window", null, (o, e) => ClearWindow());
             _rtb.ContextMenuStrip = m;
@@ -408,26 +433,28 @@ namespace DXLog.net
                     SetStatus("connected " + GrittyHost + ":" + UdpPort);
                     var ns = _tcp.GetStream();
                     var line = new StringBuilder();
-                    var buf = new byte[4096];
+                    var buf = new byte[8192];
                     while (_running)
                     {
                         int n = ns.Read(buf, 0, buf.Length);
                         if (n <= 0) break;
+                        var batch = new System.Collections.Generic.List<CorrChar>();
                         for (int i = 0; i < n; i++)
                         {
                             byte b = buf[i];
                             if (b == 0xFF && i + 2 < n) { i += 2; continue; }   // telnet IAC sekvence
-                            if (b == (byte)'\n')
+                            if (b == (byte)'\n' || b == (byte)'\r')
                             {
                                 string l = line.ToString().Trim();
                                 line.Clear();
-                                if (l.Length > 0) ProcessLine(l, ns, json);
+                                if (l.Length > 0) { LogRaw(l); ProcessLine(l, ns, json, batch); }
                             }
-                            else if (b != (byte)'\r') line.Append((char)b);
+                            else line.Append((char)b);
                         }
+                        if (batch.Count > 0) BeginInvoke((Action)(() => ApplyBatch(batch)));
                     }
                 }
-                catch (Exception) { }
+                catch (Exception ex) { LogRaw("# connection: " + ex.Message); }
                 try { _tcp?.Close(); } catch { }
                 if (!_running) break;
                 SetStatus("waiting for GRITTY " + GrittyHost + ":" + UdpPort + "…");
@@ -440,61 +467,153 @@ namespace DXLog.net
             try { BeginInvoke((Action)(() => Text = "Ext RTTY decoder (GRITTY) – " + s)); } catch { }
         }
 
-        private void ProcessLine(string l, NetworkStream ns, System.Web.Script.Serialization.JavaScriptSerializer json)
+        private void LogRaw(string l)
+        {
+            try
+            {
+                if (!RawLog)
+                {
+                    if (_rawLog != null) { _rawLog.Dispose(); _rawLog = null; }
+                    return;
+                }
+                if (_rawLog == null)
+                {
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(RawLogPath));
+                    _rawLog = new System.IO.StreamWriter(RawLogPath, true, Encoding.UTF8) { AutoFlush = true };
+                }
+                _rawLog.WriteLine(DateTime.Now.ToString("HH:mm:ss.fff") + " " + l);
+            }
+            catch { }
+        }
+
+        private void ProcessLine(string l, NetworkStream ns, System.Web.Script.Serialization.JavaScriptSerializer json,
+                                 System.Collections.Generic.List<CorrChar> batch)
         {
             if (l.Contains("mtSystemInfo"))
             {
                 byte[] req = Encoding.ASCII.GetBytes(ReqCorrChar);
                 ns.Write(req, 0, req.Length);
+                LogRaw("> " + ReqCorrChar.Trim());
                 return;
             }
             if (!l.Contains("mtCorrChar")) return;
             System.Collections.Generic.Dictionary<string, object> d;
             try { d = json.Deserialize<System.Collections.Generic.Dictionary<string, object>>(l); }
-            catch { return; }
+            catch (Exception ex) { LogRaw("# JSON error: " + ex.Message); return; }
 
-            string ch = "";
-            if (d.TryGetValue("Ch", out object o) && o != null)
-                ch = o is string str ? str : ((char)Convert.ToInt32(o)).ToString();
-            bool newLine = d.TryGetValue("NewLine", out o) && o is bool nb && nb;
-            bool weak = d.TryGetValue("Weak", out o) && o is bool wb && wb;
-            int del = d.TryGetValue("DeleteCount", out o) && o != null ? Convert.ToInt32(o) : 0;
-
-            BeginInvoke((Action)(() => GrittyChar(ch, newLine, weak, del)));
+            var c = new CorrChar { Ch = "" };
+            object o;
+            if (TryGet(d, "Ch", out o) && o != null)
+                c.Ch = o is string str ? str : ((char)Convert.ToInt32(o)).ToString();
+            c.NewLine = TryGet(d, "NewLine", out o) && ToBool(o);
+            c.Weak = TryGet(d, "Weak", out o) && ToBool(o);
+            c.Del = TryGet(d, "DeleteCount", out o) && o != null ? Convert.ToInt32(o) : 0;
+            batch.Add(c);
         }
 
-        // Smaže del posledních znaků (GRITTY je opravil), pak případně nový řádek a znak.
-        private void GrittyChar(string ch, bool newLine, bool weak, int del)
+        // klíče bez ohledu na velikost písmen
+        private static bool TryGet(System.Collections.Generic.Dictionary<string, object> d, string key, out object val)
+        {
+            foreach (var kv in d)
+                if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase)) { val = kv.Value; return true; }
+            val = null; return false;
+        }
+
+        private static bool ToBool(object o)
+        {
+            if (o is bool b) return b;
+            if (o is string s) return s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase);
+            try { return Convert.ToInt32(o) != 0; } catch { return false; }
+        }
+
+        // ---------- model ----------
+        private void ModelDeleteEol(ref int minIdx)
+        {
+            while (_model.Length > 0 && _model[_model.Length - 1] == '\n')
+            {
+                _model.Length--; _weak.RemoveAt(_weak.Count - 1);
+                minIdx = Math.Min(minIdx, _model.Length);
+            }
+        }
+
+        private void ModelAppend(string t, bool weak)
+        {
+            foreach (char c0 in t)
+            {
+                char c = c0 == '\r' ? '\n' : char.ToUpperInvariant(c0);
+                _model.Append(c); _weak.Add(weak && c != '\n');
+            }
+        }
+
+        // Stejná logika jako GrittyClient (VE3NEA): DeleteCount -> smazat znaky
+        // (konce řádků se přeskakují), NewLine -> nový řádek, pak připsat znak.
+        private void ApplyBatch(System.Collections.Generic.List<CorrChar> batch)
+        {
+            int minIdx = _model.Length;
+            foreach (var c in batch)
+            {
+                for (int i = 0; i < c.Del; i++)
+                {
+                    ModelDeleteEol(ref minIdx);
+                    if (_model.Length > 0)
+                    {
+                        _model.Length--; _weak.RemoveAt(_weak.Count - 1);
+                        minIdx = Math.Min(minIdx, _model.Length);
+                    }
+                }
+                if (c.Del > 0) ModelDeleteEol(ref minIdx);
+                if (c.NewLine) ModelAppend("\n", false);
+                if (!string.IsNullOrEmpty(c.Ch)) ModelAppend(c.Ch, c.Weak);
+            }
+
+            bool full = false;
+            if (_model.Length > MaxChars)
+            {
+                int cut = _model.Length - MaxChars;
+                int nl = _model.ToString().IndexOf('\n', cut);
+                if (nl > 0) cut = nl + 1;
+                _model.Remove(0, cut); _weak.RemoveRange(0, cut);
+                full = true;
+            }
+            Render(full ? 0 : minIdx, full);
+        }
+
+        // Přepíše okno od pozice from do konce podle modelu.
+        private void Render(int from, bool full)
         {
             bool follow = IsAtBottom();
             Point keep = GetScrollPos();
             BeginUpdate();
             try
             {
-                if (!_rtb.Text.EndsWith(Tail)) _rtb.AppendText(Tail);
-                for (int i = 0; i < del; i++) { DeleteTrailingEol(); DeleteLastChar(); }
-                if (del > 0) DeleteTrailingEol();
-
-                string add = (newLine ? "\n" : "") + (ch == "\r" || ch == "\n" ? "\n" : ch.ToUpperInvariant());
-                if (add.Length > 0)
+                // pojistka: když délka okna nesedí s modelem, vykreslit celé znovu
+                if (full || _rendered < 0 || _rtb.TextLength != _rendered + Tail.Length || from > _rendered)
                 {
-                    int insertAt = _rtb.TextLength - Tail.Length;
-                    _rtb.Select(insertAt, 0);
-                    _rtb.SelectionColor = weak ? WeakCol : ForeCol;
-                    _rtb.SelectedText = add;
+                    from = 0;
+                    _rtb.Clear();
                 }
+                string part = _model.ToString(from, _model.Length - from) + Tail;
+                _rtb.Select(from, _rtb.TextLength - from);
+                _rtb.SelectionBackColor = BackCol;
+                _rtb.SelectionColor = ForeCol;
+                _rtb.SelectedText = part;
+                _rendered = _model.Length;
 
-                if (_rtb.TextLength > MaxChars)
+                // nejisté znaky šedě
+                int i = from;
+                while (i < _weak.Count)
                 {
-                    int cut = _rtb.TextLength - MaxChars;
-                    int nl = _rtb.Text.IndexOf('\n', cut);
-                    if (nl > 0 && nl < _rtb.TextLength - Tail.Length) cut = nl + 1;
-                    _rtb.Select(0, cut);
-                    _rtb.SelectedText = "";
+                    if (!_weak[i]) { i++; continue; }
+                    int j = i;
+                    while (j < _weak.Count && _weak[j]) j++;
+                    _rtb.Select(i, j - i);
+                    _rtb.SelectionColor = WeakCol;
+                    i = j;
                 }
-                int end = _rtb.TextLength - Tail.Length;
-                int from = end > 0 ? _rtb.Text.LastIndexOfAny(new[] { '\n', ' ' }, end - 1) : 0;
-                Rehighlight(Math.Max(0, from), false);
+                int hs = 0;
+                if (from > 0 && _model.Length > 0)
+                    hs = _model.ToString().LastIndexOfAny(new[] { '\n', ' ' }, Math.Min(from, _model.Length) - 1);
+                Rehighlight(Math.Max(0, hs), false);
                 _rtb.Select(_rtb.TextLength, 0);
             }
             finally
@@ -505,31 +624,16 @@ namespace DXLog.net
             if (follow) ScrollToBottom();
         }
 
-        private void DeleteTrailingEol()
-        {
-            while (true)
-            {
-                int pos = _rtb.TextLength - Tail.Length - 1;
-                if (pos < 0 || _rtb.Text[pos] != '\n') return;
-                _rtb.Select(pos, 1); _rtb.SelectedText = "";
-            }
-        }
-
-        private void DeleteLastChar()
-        {
-            int pos = _rtb.TextLength - Tail.Length - 1;
-            if (pos < 0) return;
-            _rtb.Select(pos, 1); _rtb.SelectedText = "";
-        }
-
         // Text v okně vždy končí jedním prázdným řádkem navíc (Tail), aby byl
         // poslední přijatý text vidět nad spodním okrajem okna.
         private const string Tail = "\n";
 
         private void ClearWindow()
         {
+            _model.Clear(); _weak.Clear();
             _rtb.Clear();
             _rtb.AppendText(Tail);
+            _rendered = 0;
         }
 
         private void AppendText(string s)
@@ -586,9 +690,16 @@ namespace DXLog.net
         private Point GetScrollPos() { var p = Point.Empty; SendMessage(_rtb.Handle, EM_GETSCROLLPOS, IntPtr.Zero, ref p); return p; }
         private void SetScrollPos(Point p) { SendMessage(_rtb.Handle, EM_SETSCROLLPOS, IntPtr.Zero, ref p); }
 
-        private void BeginUpdate() { SendMessage(_rtb.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero); }
+        // Během úprav dočasně vypnout ReadOnly: read-only RichEdit nemusí
+        // programové mazání (SelectedText = "") provést.
+        private void BeginUpdate()
+        {
+            SendMessage(_rtb.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            _rtb.ReadOnly = false;
+        }
         private void EndUpdate()
         {
+            _rtb.ReadOnly = true;
             SendMessage(_rtb.Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
             _rtb.Invalidate();
         }

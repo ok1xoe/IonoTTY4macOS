@@ -278,6 +278,16 @@ does the same.</td>
 <td>GRITTY window only: text color of weak characters.</td>
 </tr>
 <tr class="even">
+<td>Log raw GRITTY data to file</td>
+<td>GRITTY window only: writes everything GRITTY sends to
+<code>%APPDATA%\DXLog.net\ExtDecoder_gritty_raw.log</code> (for
+troubleshooting).</td>
+</tr>
+<tr class="odd">
+<td>Show raw log file</td>
+<td>GRITTY window only: opens the folder with the raw log.</td>
+</tr>
+<tr class="even">
 <td>Clear window</td>
 <td>Deletes all text in the window.</td>
 </tr>
@@ -344,6 +354,11 @@ class="sourceCode ini"><code class="sourceCode ini"><span id="cb1-1"><a href="#c
 <td><code>weakcolor</code></td>
 <td>GRITTY only: text color of uncertain characters.</td>
 </tr>
+<tr class="even">
+<td><code>rawlog</code></td>
+<td>GRITTY only: 1 = write raw GRITTY data to
+<code>ExtDecoder_gritty_raw.log</code>.</td>
+</tr>
 </tbody>
 </table>
 <p>Do not put comments on the same line as a value.</p>
@@ -382,6 +397,12 @@ DXLog was not restarted.</td>
 <td>Callsigns are not highlighted</td>
 <td>Turn on <strong>Highlight callsigns</strong> in the right-click
 menu.</td>
+</tr>
+<tr class="even">
+<td>GRITTY text looks wrong (doubled letters, short lines)</td>
+<td>Turn on <strong>Log raw GRITTY data to file</strong>, let it run for
+a minute, and send <code>ExtDecoder_gritty_raw.log</code> to the
+author.</td>
 </tr>
 </tbody>
 </table>
