@@ -19,7 +19,7 @@ Both windows can be open at the same time.
 - **GRITTY only:** late character corrections from GRITTY are applied live, and uncertain characters are shown in gray.
 
 ## Installation
-Full guide with screenshots: **[docs/INSTALL.md](docs/INSTALL.md)** ([PDF](docs/INSTALL.pdf)).
+Full guide with screenshots: **[English](docs/INSTALL.md)** ([PDF](docs/INSTALL.pdf)) · **[Česky](docs/INSTALL_cs.md)** ([PDF](docs/INSTALL_cs.pdf)) · **[Deutsch](docs/INSTALL_de.md)** ([PDF](docs/INSTALL_de.pdf)).
 
 1. **Copy the ready-made DLL** from [`release/`](release/) into `%APPDATA%\DXLog.net\CustomForms\`. This is the quickest way.
 2. **Build with .NET:** run `IonoTTY\build.bat` and/or `Gritty\build_gritty.bat` (needs .NET SDK 8). Use this if the ready-made DLL does not load in your DXLog version.
@@ -32,7 +32,7 @@ DXlog/
   IonoTTY/   source, project and build.bat for the IonoTTY window
   Gritty/    source, project and build_gritty.bat for the GRITTY window
   release/   prebuilt DLLs (and optional .ini examples)
-  docs/      INSTALL.md (+ PDF/HTML), PROTOCOL.md, img/
+  docs/      INSTALL.md / INSTALL_cs.md / INSTALL_de.md (+ PDF/HTML), PROTOCOL.md, img/
 ```
 
 ## Known limitation

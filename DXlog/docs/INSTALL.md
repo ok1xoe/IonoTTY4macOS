@@ -1,5 +1,7 @@
 # DXLog.net decoder windows: installation and settings
 
+[English](INSTALL.md) · [Česky](INSTALL_cs.md) · [Deutsch](INSTALL_de.md)
+
 Two plug-in windows (DXLog *Custom Forms*) that show decoded RTTY text from **IonoTTY** and **GRITTY** directly in DXLog.net. Click a callsign or a number to put it into the entry line.
 
 ![DXLog with the IonoTTY and GRITTY windows](img/dxlog1.png)

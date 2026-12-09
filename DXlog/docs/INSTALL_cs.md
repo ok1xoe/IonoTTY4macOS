@@ -1,0 +1,158 @@
+# Dekódovací okna pro DXLog.net: instalace a nastavení
+
+[English](INSTALL.md) · [Česky](INSTALL_cs.md) · [Deutsch](INSTALL_de.md)
+
+Dvě přídavná okna pro DXLog (*Custom Forms*), která zobrazují dekódovaný RTTY text z **IonoTTY** a **GRITTY** přímo v DXLog.net. Kliknutím na značku nebo číslo je přeneseš do vstupního řádku.
+
+![DXLog s okny IonoTTY a GRITTY](img/dxlog1.png)
+
+*Vpravo dole: Ext RTTY decoder (IonoTTY) a Ext RTTY decoder (GRITTY) vedle vestavěných oken MMTTY a 2Tone. Značky mají barevné pozadí: modrá = nová, šedá = už v logu.*
+
+## Dvě možnosti instalace
+
+| | Možnost 1: zkopírovat DLL | Možnost 2: kompilace přes .NET |
+|---|---|---|
+| Co uděláš | Zkopíruješ hotovou DLL z GitHubu | Zkompiluješ DLL na svém PC pomocí `build.bat` |
+| Co potřebuješ | Nic navíc | .NET SDK 8 |
+| Čas | 1 minuta | asi 5 minut napoprvé |
+| Kdy použít | Obvykle: stejná nebo podobná verze DXLogu | DLL se nenačte, nebo po velké aktualizaci DXLogu |
+
+> [!TIP]
+> Nejdřív zkus **možnost 1**. Možnost 2 použij, jen když se okno ve tvé verzi DXLogu neotevře.
+
+## Možnost 1: zkopírovat hotovou DLL
+
+DLL najdeš ve složce [`DXlog/release`](https://github.com/ok2zaw/IonoTTY/tree/main/DXlog/release) na GitHubu:
+
+| Soubor | Okno v menu Custom |
+|---|---|
+| `DXLogExtDecoder.dll` | Ext RTTY decoder (IonoTTY) |
+| `DXLogExtDecoder_gritty.dll` | Ext RTTY decoder (GRITTY) |
+
+1. **Zavři DXLog.**
+2. Stáhni jednu nebo obě DLL: otevři soubor na GitHubu a klikni na **Download raw file**.
+3. Pokud Windows stažený soubor zablokuje, klikni na něj pravým tlačítkem, zvol **Vlastnosti** a zaškrtni **Odblokovat**.
+4. Otevři `%APPDATA%\DXLog.net\` (napiš to do adresního řádku Průzkumníka). Pokud tam není podsložka `CustomForms`, vytvoř ji.
+5. Zkopíruj DLL do `%APPDATA%\DXLog.net\CustomForms\`.
+6. Spusť DXLog. Otevři **Custom → Ext RTTY decoder (IonoTTY)** a/nebo **Custom → Ext RTTY decoder (GRITTY)**.
+
+> [!NOTE]
+> Přenášíš okna na jiný PC? Zkopíruj i `ExtDecoder.ini` a `ExtDecoder_gritty.ini` z `%APPDATA%\DXLog.net\`. Zachováš tak barvy, písmo, porty i cestu k MASTER.SCP.
+
+## Možnost 2: kompilace přes .NET
+
+Postup proveď na Windows PC, kde je nainstalovaný DXLog. Visual Studio není potřeba.
+
+1. Nainstaluj [.NET SDK 8](https://dotnet.microsoft.com/download) (x64).
+2. Stáhni tento repozitář (**Code → Download ZIP**) a rozbal ho.
+3. **Zavři DXLog.**
+4. Dvakrát klikni na `DXlog\IonoTTY\build.bat` a/nebo `DXlog\Gritty\build_gritty.bat`. Každý skript:
+   - najde DXLog v `C:\Program Files (x86)\DXLog.net` (nebo `C:\Program Files\DXLog.net`),
+   - sestaví DLL (x86, .NET Framework 4.8) proti tvé verzi DXLogu,
+   - zkopíruje ji do `%APPDATA%\DXLog.net\CustomForms\`.
+5. Spusť DXLog a otevři okna z menu **Custom**.
+
+> [!NOTE]
+> První sestavení stahuje referenční knihovny .NET Framework 4.8, takže potřebuje internet. Pokud máš DXLog nainstalovaný jinde, uprav v BAT souboru řádek `set DXLOG=...`.
+
+## Připojení dekodérů
+
+| Okno | Spojení | Nastavení |
+|---|---|---|
+| IonoTTY | UDP `127.0.0.1:52060` | V IonoTTY nastav cíl pro DXLog na `127.0.0.1` a port `52060`. |
+| GRITTY | TCP `127.0.0.1:7500` | Spusť GRITTY na stejném PC. Okno se připojí samo a při výpadku se každé 3 s připojuje znovu. V titulku je vidět *connected* nebo *waiting for GRITTY*. |
+
+Jiný port nastavíš klíčem `port=` v `ExtDecoder.ini` nebo `ExtDecoder_gritty.ini` (viz níže).
+
+## Práce s oknem
+
+| Akce | Výsledek |
+|---|---|
+| **Klik na značku** | Vymaže vstupní řádek (Alt+W) a zapíše značku. |
+| **Klik na číslo** (např. `015`) | Přepíše pole, ve kterém v DXLogu stojí kurzor (číslo spojení, zóna…). |
+| **Ctrl+klik na libovolné slovo** | Přepíše aktuální pole tímto slovem (jméno, stát…). |
+| **Posun nahoru** | Okno přestane sledovat nový text, takže si můžeš číst. Když sjedeš dolů, začne zase posouvat samo. |
+
+> [!IMPORTANT]
+> Alt+W maže celý vstupní řádek. Vždy klikni **nejdřív na značku** a **potom na číslo**.
+
+## Zvýraznění značek
+
+Každá značka v textu dostane **barevné pozadí**:
+
+| Pozadí (výchozí) | Význam |
+|---|---|
+| **Modrá** `#00468C` | Nová značka (a je v MASTER.SCP, pokud je kontrola zapnutá). |
+| **Šedá** `#6E6E6E` | Značka už je v aktuálním logu DXLogu (na kterémkoli pásmu). Okno se aktualizuje po každém uloženém spojení. |
+| **Oranžová** `#965000` | Značka není v MASTER.SCP, nejspíš jde o chybu dekódování. |
+
+V okně GRITTY jsou **nejisté znaky** (GRITTY je označuje jako weak) zobrazené šedým písmem. Dodatečné opravy z GRITTY přepisují znaky, které už jsou na obrazovce.
+
+**MASTER.SCP:** okno hledá `MASTER.SCP` v `%APPDATA%\DXLog.net\` a ve složce DXLogu. Jiný soubor vybereš v menu.
+
+## Vzhled a nastavení
+
+**Pravým tlačítkem** v okně otevřeš menu (položky jsou anglicky):
+
+| Položka menu | Co dělá |
+|---|---|
+| Background color… | Barva pozadí okna. |
+| Text color… | Barva dekódovaného textu. |
+| Font and size… | Písmo a velikost (nejlépe neproporcionální, např. Consolas). |
+| Larger font / Smaller font | Zvětší nebo zmenší písmo o krok. Totéž dělá **Ctrl + kolečko myši**. |
+| Highlight callsigns | Zapne nebo vypne barevné pozadí značek. |
+| Check against MASTER.SCP | Zapne nebo vypne oranžové označení „není v SCP“. |
+| Select MASTER.SCP file… | Výběr souboru SCP pro kontrolu. |
+| Callsign color… | Pozadí nových značek. |
+| Callsign color – already in log… | Pozadí značek, které už jsou v logu. |
+| Callsign color – not in SCP… | Pozadí značek, které chybí v MASTER.SCP. |
+| Uncertain characters color… | Jen okno GRITTY: barva písma nejistých znaků. |
+| Log raw GRITTY data to file | Jen okno GRITTY: zapisuje vše, co GRITTY posílá, do `%APPDATA%\DXLog.net\ExtDecoder_gritty_raw.log` (pro hledání chyb). |
+| Show raw log file | Jen okno GRITTY: otevře složku se záznamem. |
+| Clear window | Smaže všechen text v okně. |
+
+Všechna nastavení se ukládají automaticky, pro každé okno do vlastního souboru v `%APPDATA%\DXLog.net\`:
+
+```ini
+port=52060
+wipekey=%w
+backcolor=#000000
+forecolor=#90EE90
+fontname=Consolas
+fontsize=10
+highlight=1
+usescp=1
+callback=#00468C
+dupeback=#6E6E6E
+unknownback=#965000
+scpfile=
+```
+
+| Klíč | Význam |
+|---|---|
+| `port` | IonoTTY: UDP port (52060). GRITTY: TCP port (7500). |
+| `host` | Jen GRITTY: adresa PC, na kterém GRITTY běží (127.0.0.1). |
+| `wipekey` | Klávesa pro vymazání vstupního řádku v syntaxi SendKeys (`%w` = Alt+W). |
+| `backcolor`, `forecolor` | Barva pozadí a textu okna. |
+| `fontname`, `fontsize` | Písmo a velikost. |
+| `highlight`, `usescp` | Zvýraznění značek a kontrola MASTER.SCP (1 = zapnuto, 0 = vypnuto). |
+| `callback`, `dupeback`, `unknownback` | Pozadí nových značek / značek v logu / značek mimo SCP. |
+| `scpfile` | Cesta k MASTER.SCP (prázdné = hledat automaticky). |
+| `weakcolor` | Jen GRITTY: barva písma nejistých znaků. |
+| `rawlog` | Jen GRITTY: 1 = zapisovat surová data z GRITTY do `ExtDecoder_gritty_raw.log`. |
+
+Na řádek s hodnotou nepiš komentář.
+
+## Řešení problémů
+
+| Problém | Řešení |
+|---|---|
+| Chybí menu **Custom** | DLL není v `%APPDATA%\DXLog.net\CustomForms\`, nebo DXLog nebyl restartován. |
+| Chyba při otevření okna | DLL byla sestavena pro jinou verzi DXLogu. Použij **možnost 2**. |
+| Okno IonoTTY zůstává prázdné | Zkontroluj, že port je stejný v IonoTTY i v `ExtDecoder.ini` (výchozí 52060). Zkontroluj firewall. |
+| Okno GRITTY ukazuje *waiting for GRITTY* | GRITTY neběží, nebo používá jiný TCP port než `ExtDecoder_gritty.ini`. |
+| Značky nejsou zvýrazněné | Zapni **Highlight callsigns** v menu pod pravým tlačítkem. |
+| Text z GRITTY je divný (zdvojená písmena, krátké řádky) | Zapni **Log raw GRITTY data to file**, nech běžet minutu a pošli `ExtDecoder_gritty_raw.log` autorovi. |
+
+> [!WARNING]
+> DXLog nemá zdokumentované API pro vstupní řádek, proto okna posílají stisky kláves. Pokud v tu chvíli převezme fokus jiný program, text se může zapsat tam.
