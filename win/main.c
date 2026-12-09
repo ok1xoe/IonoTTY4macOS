@@ -53,8 +53,8 @@
 #include "mmtty_proto.h"
 
 #define APP_NAME    L"IonoTTY by OK2ZAW"
-#define APP_VERSION "0.8.4"
-#define APP_VERSION_W L"0.8.4"
+#define APP_VERSION "0.8.5"
+#define APP_VERSION_W L"0.8.5"
 #define VERID       "Ver1.70"        /* what hosts read from verMMTTY      */
 #define AUDIO_FS    11025.0
 #define TICK_MS     100
@@ -1622,6 +1622,127 @@ static void settings_show(void) {
   (void)r;
 }
 
+/* ---- About (0.8.5): own window, the links open in the browser / mail ---- */
+static const struct { const wchar_t *text, *url; int gap; } g_about[] = {
+  { L"IonoTTY by OK2ZAW, version " APP_VERSION_W, NULL, 0 },
+  { L"RTTY decoder with MMTTY compatible API. Support for FSK TNC - TinyFSK and EasyFSK, "
+    L"EasyFSK PLUS. Including interface for N1MM+ and DXlog.", NULL, 12 },
+  { L"Inspired by Dan OK1HRA and", NULL, 12 },
+  { L"https://ok1hra.github.io/ionospotter/", L"https://ok1hra.github.io/ionospotter/", 0 },
+  { L"Please visit", NULL, 8 },
+  { L"https://github.com/ok2zaw/IonoTTY", L"https://github.com/ok2zaw/IonoTTY", 0 },
+  { L"and", NULL, 0 },
+  { L"https://hamparts.shop", L"https://hamparts.shop", 0 },
+  { L"Thanks to DeepRTTY.", NULL, 8 },
+  { L"Any comments are welcome at", NULL, 12 },
+  { L"honza@ok2zaw.com", L"mailto:honza@ok2zaw.com", 0 },
+  { L"VY73 Jan OK2ZAW", NULL, 12 },
+  { L"GPL-3.0-or-later. DeepRTTY model weights: MIT (see deeprtty.NOTICE).", NULL, 12 },
+};
+#define NABOUT ((int)(sizeof g_about / sizeof g_about[0]))
+#define ID_ABOUT0 900
+static HWND  g_about_w;
+static HFONT g_linkfont, g_boldfont;
+
+static LRESULT CALLBACK about_proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
+  switch (msg) {
+  case WM_COMMAND: {
+    const int id = LOWORD(w);
+    if (id == IDOK || id == IDCANCEL) { DestroyWindow(h); return 0; }
+    if (id >= ID_ABOUT0 && id < ID_ABOUT0 + NABOUT && HIWORD(w) == STN_CLICKED && g_about[id - ID_ABOUT0].url)
+      ShellExecuteW(h, L"open", g_about[id - ID_ABOUT0].url, NULL, NULL, SW_SHOWNORMAL);
+    return 0;
+  }
+  case WM_CTLCOLORSTATIC: {
+    const int id = GetDlgCtrlID((HWND)l);
+    SetBkMode((HDC)w, TRANSPARENT);
+    if (id >= ID_ABOUT0 && id < ID_ABOUT0 + NABOUT && g_about[id - ID_ABOUT0].url) SetTextColor((HDC)w, RGB(0, 70, 200));
+    return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
+  }
+  case WM_SETCURSOR: {
+    const int id = GetDlgCtrlID((HWND)w);
+    if (id >= ID_ABOUT0 && id < ID_ABOUT0 + NABOUT && g_about[id - ID_ABOUT0].url) {
+      SetCursor(LoadCursor(NULL, IDC_HAND));
+      return TRUE;
+    }
+    break;
+  }
+  case WM_CLOSE:
+    DestroyWindow(h);
+    return 0;
+  case WM_DESTROY:
+    g_about_w = NULL;
+    EnableWindow(g_hwnd, TRUE);
+    SetForegroundWindow(g_hwnd);
+    return 0;
+  }
+  return DefWindowProcW(h, msg, w, l);
+}
+
+static void about_show(void) {
+  if (g_about_w) { SetForegroundWindow(g_about_w); return; }
+  static int reg;
+  if (!reg) {
+    WNDCLASSEXW wc = { sizeof wc };
+    wc.lpfnWndProc = about_proc;
+    wc.hInstance = GetModuleHandleW(NULL);
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
+    wc.lpszClassName = L"IonoTTYAbout";
+    wc.hIcon = LoadIcon(NULL, IDI_INFORMATION);
+    RegisterClassExW(&wc);
+    reg = 1;
+  }
+  if (!g_linkfont) {
+    LOGFONTW lf;
+    GetObjectW(g_font, sizeof lf, &lf);
+    lf.lfUnderline = TRUE;
+    g_linkfont = CreateFontIndirectW(&lf);
+    lf.lfUnderline = FALSE;
+    lf.lfWeight = FW_BOLD;
+    g_boldfont = CreateFontIndirectW(&lf);
+  }
+  const int W = 420, M = 16, TW = W - 2 * M;
+  const DWORD st = WS_POPUP | WS_CAPTION | WS_SYSMENU, ex = WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT;
+  g_about_w = CreateWindowExW(ex, L"IonoTTYAbout", L"About IonoTTY by OK2ZAW", st, 0, 0, 100, 100, g_hwnd, NULL,
+                              GetModuleHandleW(NULL), NULL);
+  HDC dc = GetDC(g_about_w);
+  int y = M;
+  for (int i = 0; i < NABOUT; i++) {
+    y += g_about[i].gap;
+    HFONT f = i == 0 ? g_boldfont : g_about[i].url ? g_linkfont : g_font;
+    HGDIOBJ old = SelectObject(dc, f);
+    RECT r = { 0, 0, TW, 0 };
+    DrawTextW(dc, g_about[i].text, -1, &r, DT_CALCRECT | DT_WORDBREAK);
+    SelectObject(dc, old);
+    /* a link is only as wide as its text, so the hand cursor fits it */
+    const int w = g_about[i].url ? r.right + 2 : TW;
+    HWND c = CreateWindowExW(0, L"STATIC", g_about[i].text,
+                             WS_CHILD | WS_VISIBLE | SS_LEFT | (g_about[i].url ? SS_NOTIFY : 0), M, y, w, r.bottom,
+                             g_about_w, (HMENU)(INT_PTR)(ID_ABOUT0 + i), GetModuleHandleW(NULL), NULL);
+    SendMessageW(c, WM_SETFONT, (WPARAM)f, TRUE);
+    y += r.bottom + 2;
+  }
+  ReleaseDC(g_about_w, dc);
+  y += 12;
+  HWND ok = CreateWindowExW(0, L"BUTTON", L"OK", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                            W - M - 80, y, 80, 26, g_about_w, (HMENU)IDOK, GetModuleHandleW(NULL), NULL);
+  SendMessageW(ok, WM_SETFONT, (WPARAM)g_font, TRUE);
+  y += 26 + M;
+  RECT r = { 0, 0, W, y };
+  AdjustWindowRectEx(&r, st, FALSE, ex);
+  RECT m;
+  GetWindowRect(g_hwnd, &m);
+  const int ww = r.right - r.left, wh = r.bottom - r.top;
+  int x = m.left + (m.right - m.left - ww) / 2, yy = m.top + (m.bottom - m.top - wh) / 2;
+  if (x < 0) x = 0;
+  if (yy < 0) yy = 0;
+  SetWindowPos(g_about_w, NULL, x, yy, ww, wh, SWP_NOZORDER);
+  EnableWindow(g_hwnd, FALSE);           /* modal, like the message box was */
+  ShowWindow(g_about_w, SW_SHOW);
+  SetFocus(ok);
+}
+
 static void menu_create(void) {
   g_menu = CreateMenu();
   HMENU f = CreatePopupMenu(), v = CreatePopupMenu(), st = CreatePopupMenu(), hp = CreatePopupMenu();
@@ -2626,18 +2747,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     } else if (id == ID_M_EXIT) {
       PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
     } else if (id == ID_M_ABOUT) {
-      MessageBoxW(g_hwnd,
-                  L"IonoTTY by OK2ZAW, version " APP_VERSION_W L"\n\n"
-                  L"RTTY decoder with MMTTY compatible API. Support for FSK TNC - TinyFSK and EasyFSK, EasyFSK PLUS. "
-                  L"Including interface for N1MM+ and DXlog.\n\n"
-                  L"Inspired by Dan OK1HRA and https://ok1hra.github.io/ionospotter/\n"
-                  L"Please visit https://github.com/ok2zaw/IonoTTY\n"
-                  L"and https://hamparts.shop\n"
-                  L"Thanks to DeepRTTY.\n\n"
-                  L"Any comments are welcome at honza@ok2zaw.com\n\n"
-                  L"VY73 Jan OK2ZAW\n\n"
-                  L"GPL-3.0-or-later. DeepRTTY model weights: MIT (see deeprtty.NOTICE).",
-                  L"About IonoTTY by OK2ZAW", MB_OK | MB_ICONINFORMATION);
+      about_show();
     } else if ((id == ID_LEAD || id == ID_TAIL) && code == EN_KILLFOCUS) {
       wchar_t b[32];
       GetWindowTextW(id == ID_LEAD ? h_lead : h_tail, b, 32);
@@ -2832,6 +2942,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
       continue;
     }
     if (g_set && IsWindowVisible(g_set) && IsDialogMessageW(g_set, &m)) continue;
+    if (g_about_w && IsDialogMessageW(g_about_w, &m)) continue;
     if (!IsDialogMessageW(h, &m)) {
       TranslateMessage(&m);
       DispatchMessageW(&m);
