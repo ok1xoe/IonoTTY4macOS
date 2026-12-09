@@ -135,8 +135,9 @@ Stejný text jde do loggeru přes rozhraní MMTTY i do okna DXLogu přes UDP.
   z C na samostatném řádku. Když živý dekodér přes 1 s mlčí, text C plyne
   rovnou.
 
-Doporučení: pro plynulý text zvolte **C**. A+C se hodí tehdy, když chcete
-vidět rychlý A a zároveň přesnější přepis z C.
+> [!TIP]
+> Pro plynulý text zvolte **C**. A+C se hodí tehdy, když chcete vidět
+> rychlý A a zároveň přesnější přepis z C.
 
 ## 6. Možnosti zapojení
 
