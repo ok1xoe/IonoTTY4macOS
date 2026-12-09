@@ -6,6 +6,9 @@ DXLog a další programy, které umí MMTTY) ho proto může spustit místo
 `MMTTY.EXE` (pro DXLog je nutné `ionotty.exe` přejmenovat na `mmtty.exe`), ovládat jeho parametry, přijímat dekódovaný text a **vysílat**:
 FSK přes krabičku EasyFSK/TinyFSK, nebo AFSK přes TCI.
 
+**Uživatelský návod:** [NAVOD.md](NAVOD.md) (funkce, zapojení s N1MM,
+DXLogem, TCI a EasyFSK, příklady komunikace, obrázky).
+
 Dekodér je převzatý z projektu **IonoSpotter** (ok1hra/ionospotter,
 `src/engine/decode_rtty.c`, GPL-3.0). Algoritmus i jeho konstanty zůstaly
 stejné. Úpravy jsou tyto: odstranění závislostí GLib a FFTW, nastavitelná
@@ -178,7 +181,7 @@ a zadejte cestu k EXE.
 > a v DXLogu zadat cestu k tomuto souboru. Nastavení zůstává
 > v `ionotty.ini` vedle EXE, název EXE na něj nemá vliv.
 
- Okno dekodéru otevřete z menu *Windows*. Při SO2R
+Okno dekodéru otevřete z menu *Windows*. Při SO2R
 pusťte dvě kopie z různých složek, jednu s kanálem Left a druhou s Right.
 
 > Přesné názvy položek menu se mezi verzemi loggerů liší. Výše uvedené je
