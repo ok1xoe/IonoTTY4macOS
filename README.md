@@ -6,7 +6,7 @@ DXLog a další programy, které umí MMTTY) ho proto může spustit místo
 `MMTTY.EXE` (pro DXLog je nutné `ionotty.exe` přejmenovat na `mmtty.exe`), ovládat jeho parametry, přijímat dekódovaný text a **vysílat**:
 FSK přes krabičku EasyFSK/TinyFSK, nebo AFSK přes TCI.
 
-**Uživatelský návod:** [NAVOD.md](NAVOD.md) (funkce, zapojení s N1MM,
+**Uživatelský návod:** [NAVOD.md](NAVOD.md) / [PDF](docs/IonoTTY-navod.pdf) (funkce, zapojení s N1MM,
 DXLogem, TCI a EasyFSK, příklady komunikace, obrázky).
 
 Dekodér je převzatý z projektu **IonoSpotter** (ok1hra/ionospotter,
