@@ -4,6 +4,8 @@ Verze programu 0.8.5. Návod popisuje, co IonoTTY umí, jak ho zapojit
 s loggerem a rádiem, a na konci ukazuje, jak vypadá komunikace s okny
 DXLogu a s krabičkou EasyFSK/TinyFSK.
 
+Další jazyky: [English](GUIDE.md) · [Deutsch](ANLEITUNG.md)
+
 ## 1. Co je IonoTTY
 
 IonoTTY je RTTY dekodér a terminál pro Windows. Navenek se chová jako

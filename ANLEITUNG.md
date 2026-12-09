@@ -1,0 +1,369 @@
+# IonoTTY by OK2ZAW: Anleitung
+
+Programmversion 0.8.5. Die Anleitung beschreibt, was IonoTTY kann und wie
+man es mit Logger und Funkgerät verbindet. Am Ende zeigt sie, wie die
+Kommunikation mit den DXLog-Fenstern und mit der EasyFSK/TinyFSK-Box
+aussieht.
+
+Andere Sprachen: [Čeština](NAVOD.md) · [English](GUIDE.md)
+
+## 1. Was ist IonoTTY
+
+IonoTTY ist ein RTTY-Decoder und -Terminal für Windows. Nach außen verhält
+es sich wie **MMTTY**, daher können Contest-Logger (N1MM Logger+, DXLog) es
+anstelle von MMTTY starten und steuern. Zusätzlich bietet es:
+
+- drei Decoder gleichzeitig (C: DeepRTTY, A: ML, B: ATC + Bayes),
+- FSK-Senden über die Boxen **EasyFSK, EasyFSK PLUS und TinyFSK** oder
+  AFSK über **TCI** (ExpertSDR),
+- Empfang von der Soundkarte oder über TCI,
+- Senden des Textes in ein eigenes Fenster **„Ext RTTY decoder“ in DXLog**
+  (UDP).
+
+Die Decoder basieren auf dem Projekt IonoSpotter von Dan OK1HRA
+(https://ok1hra.github.io/ionospotter/). Das neuronale Netz DeepRTTY stammt
+von e04. Die Lizenz ist GPL-3.0-or-later, die Netzgewichte stehen unter MIT
+(Datei `deeprtty.NOTICE`).
+
+## 2. Installation
+
+1. `ionotty-X.Y.Z-win64.zip` in einen eigenen Ordner entpacken, z. B.
+   `C:\IonoTTY\`.
+2. `ionotty.exe` starten. Es wird nichts installiert, zusätzliche
+   Bibliotheken sind nicht nötig.
+3. Die Einstellungen werden in `ionotty.ini` neben der EXE gespeichert. Das
+   gilt auch, wenn die EXE umbenannt wird (z. B. in `mmtty.exe` für DXLog).
+4. Optional: **Settings → Download MASTER.SCP** lädt eine Rufzeichenliste
+   für Rufzeichenvorschläge (SCP) herunter. Die Datei wird neben der EXE
+   gespeichert.
+
+Für SO2R zwei Kopien aus verschiedenen Ordnern starten: eine mit dem Kanal
+Left und die andere mit dem Kanal Right.
+
+## 3. Hauptfenster
+
+**Breites Fenster:** Spektrum mit Wasserfall (View → Span 700 Hz), XY
+rechts und die drei Decoderfenster nebeneinander. Der Text stammt aus einer
+über TCI empfangenen Testaufnahme.
+
+![IonoTTY, breites Fenster](docs/okno-siroke.png)
+
+**Schmales Fenster:** dasselbe Fenster schmal und hoch, zum Beispiel neben
+dem Logger. Die Decoderfenster liegen untereinander und das Spektrum wird
+kleiner.
+
+<img src="docs/okno-uzke.png" alt="IonoTTY, schmales Fenster" width="300">
+
+Von oben nach unten:
+
+- **Menü**: File, View, Decode, Settings, Help.
+- **Spektrum** mit markiertem Mark (M) und Space (S). **Ein Klick auf ein
+  Signal** setzt die Mitte des Paares. Rechts oben steht die Skala (z. B.
+  „AGC 2 dB/div“).
+- **XY-Anzeige** rechts neben dem Spektrum, wie in MMTTY. Ein abgestimmtes
+  Signal zeichnet ein Kreuz „+“, Verstimmung verkürzt die Arme.
+- **Wasserfall** unter dem Spektrum (View → Waterfall).
+- **Decoderfenster** in der Reihenfolge C, A, B. Über jedem stehen eine
+  Beschriftung und die Tasten **A−** / **A+** (Schriftgröße) und **Clear**
+  (löscht dieses Fenster).
+- **Fenstertitel** zeigt den Status: COPY, SNR, AFC usw.
+
+Das Fenster lässt sich bis auf 300 × 200 Pixel verkleinern. Im schmalen
+Fenster liegen die Decoder untereinander.
+
+Die Farbe eines Zeichens zeigt, wie sicher der Decoder ist: Schwarz ist ein
+sicheres Zeichen, Grau ein unsicheres. **Ein blaues Rufzeichen in Klammern**
+(z. B. `(OK2ZAW)`) ist ein Vorschlag aus MASTER.SCP. Gesendeter Text
+erscheint im Fenster A braun.
+
+**Ein Doppelklick auf ein Rufzeichen** in einem beliebigen Fenster schickt
+es an das DXLog-Fenster (`CALL|…`, siehe Kapitel 8).
+
+## 4. Menüs und Funktionen
+
+### File
+- **Exit**: beendet das Programm (die Einstellungen werden gespeichert).
+
+### View
+- **Waterfall**: Wasserfall unter dem Spektrum.
+- **Span**: Breite des Spektrums. Das ganze Band 0–3000 Hz oder 250, 350,
+  400, 500, 600, 700 bzw. 1000 Hz, zentriert zwischen Mark und Space. Bei
+  schmaleren Breiten läuft eine feinere „Zoom“-FFT (1,3–2,7 Hz pro Bin).
+- **Auto AGC**: Skala des Spektrums nach Rauschen und stärkstem Signal
+  (1, 2, 3, 5, 10 oder 20 dB pro Teilung), damit schwache Signale sichtbar
+  sind. Ohne AGC fest 10 dB pro Teilung.
+- **Spectrum**: blendet das Spektrum aus (nur die Textfenster bleiben).
+- **TX bar**: Zeile für manuelles Senden: Text, **Send**, **Stop** und
+  Status.
+- **Controls bar**: Zeile mit AFC, Rev, UOS, SQ, WF, SCP und der Auswahl
+  Logger. Ist sie ausgeblendet, liegen diese Elemente im Fenster Settings.
+- **Clear text**: löscht alle Fenster.
+
+### Decode
+- **C: DeepRTTY (neural)**: neuronales Netz. Liest schwache und gestörte
+  Signale am besten, kann aber nur 45,45 Bd / 170 Hz, und der Text kommt
+  etwa 1,5 s verzögert.
+- **A: ML decoder**: stark bei Rauschen, QRM und langsamem Fading.
+- **B: ATC + Bayes decoder**: stark bei Flutter und Mehrwegeausbreitung.
+- **C: low CPU**: C rechnet seltener. Die Verzögerung beträgt etwa 4 s, die
+  CPU-Last etwa 2 % statt 8 %. Geeignet für schwächere PCs. Kommt C auf
+  Ihrem PC nicht hinterher, erscheint eine Warnung im Log unter Settings.
+
+Ein ausgeschalteter Decoder verschwindet mitsamt seinem Fenster.
+
+### Settings → Audio, TCI, TX…
+
+| Element | Bedeutung |
+|---|---|
+| Audio input | Soundkarte für den Empfang |
+| Channel | L+R, Left oder Right (SO2R) |
+| Receive from | Sound card oder TCI |
+| Transmit via | Off (nur Empfang), TCI (AFSK) oder EasyFSK / TinyFSK |
+| EasyFSK port | COM-Port der Box |
+| TCI server | Adresse und Port, Standard `localhost:40001` |
+| TCI log >> | öffnet das Diagnose-Log (TCI, DXLog UDP, Warnungen von Decoder C) mit den Tasten Reconnect, Copy und Clear |
+| AFSK lead / tail ms | Vor- und Nachlauf von AFSK beim Senden über TCI |
+| Mark / shift / baud, HAM | Abstimmung; HAM setzt 2125 / 170 / 45,45 |
+| DXLog UDP | Send text (ein/aus), IP-Adresse und Port des DXLog-Fensters |
+| AFC, Rev, UOS, SQ, WF | liegen hier, wenn die Controls bar ausgeblendet ist |
+| SCP, -> logger, Get SCP | Rufzeichenvorschläge aus MASTER.SCP; „-> logger“ schickt sie auch an den Logger |
+| Logger: A / B / C / A+C / B+C | aus welchem Fenster der Text an den Logger geht |
+
+Kurze Erklärung der Schalter:
+
+- **AFC**: zieht ein Signal bis ±60 Hz von der eingestellten Frequenz nach.
+- **Rev**: vertauscht Mark und Space. IonoTTY erkennt die Polarität aber
+  auch selbst.
+- **UOS**: schaltet nach einem Leerzeichen auf Buchstaben zurück.
+- **SQ**: Squelch wie in MMTTY. Den Pegel stellt der Logger ein.
+
+### Help
+- **About**: Version, (anklickbare) Links und Kontakt.
+
+## 5. Auswahl „Logger“: welcher Text hinausgeht
+
+Derselbe Text geht über die MMTTY-Schnittstelle an den Logger und über UDP
+an das DXLog-Fenster.
+
+- **C** (Standard bei einer neuen Installation): Text von DeepRTTY. Er
+  kommt flüssig, alle halbe Sekunde ein paar Zeichen.
+- **A** oder **B**: Text des jeweiligen Decoders, Zeichen für Zeichen.
+- **A+C**, **B+C**: Live-Text von A (B), zwischen dessen Wörtern Wörter aus
+  C in einer eigenen Zeile eingefügt werden. Schweigt der Live-Decoder
+  länger als 1 s, fließt der Text von C direkt.
+
+> [!TIP]
+> Für flüssigen Text wählen Sie **C**. A+C ist sinnvoll, wenn Sie den
+> schnellen Decoder A und zugleich die genauere Mitschrift von C sehen
+> möchten.
+
+## 6. Anschlussmöglichkeiten
+
+### 6.1 Nur Empfang, ohne Logger
+Der Ton vom Funkgerät geht in die Soundkarte, IonoTTY wird allein
+gestartet und der dekodierte Text in seinen Fenstern gelesen. Manuelles
+Senden geht über View → TX bar.
+
+### 6.2 N1MM Logger+ (anstelle von MMTTY)
+1. *Config > Configure Ports, Mode Control, Winkey, etc.*, Reiter
+   *Digital Modes*: als MMTTY-Pfad `C:\IonoTTY\ionotty.exe` eintragen.
+2. *Window > Digital Interface*, dort *Interface > MMTTY*.
+3. N1MM startet IonoTTY und steuert es: setzt Mark/Space/Geschwindigkeit
+   und erhält Text, Spektrum und Signalpegel. N1MM-Makros senden über
+   IonoTTY.
+
+![IonoTTY als Decoder von N1MM Logger+ (links IonoTTY, rechts die N1MM-Fenster)](docs/n1mm.png)
+
+### 6.3 DXLog (anstelle von MMTTY)
+1. **`ionotty.exe` in `mmtty.exe` umbenennen.** Sonst verwendet DXLog es
+   nicht als Hauptdecoder.
+2. *Options > RTTY Configuration*: als Decoder MMTTY wählen und den Pfad zu
+   `mmtty.exe` eintragen.
+3. Das Decoderfenster über das Menü *Windows* öffnen.
+
+![IonoTTY mit DXLog: oben IonoTTY und GRITTY, unten die DXLog-Fenster einschließlich „Ext RTTY decoder (IonoTTY)“](docs/dxlog.png)
+
+### 6.4 DXLog + Fenster „Ext RTTY decoder“ (UDP)
+Dieses Fenster (eine Custom-Form-DLL aus dem Ordner `DXlog/` im Repository)
+zeigt den Text von IonoTTY, und ein Klick auf ein Rufzeichen übernimmt es
+in die Eingabezeile des Logs.
+
+1. Die DLL nach `DXlog/docs/INSTALL.md` installieren.
+2. In DXLog *Custom → Ext RTTY decoder* öffnen.
+3. In IonoTTY: Settings → DXLog UDP → **Send text** ein, IP `127.0.0.1`,
+   Port `52060`.
+4. Der Port muss mit dem in `%APPDATA%\DXLog.net\ExtDecoder.ini`
+   übereinstimmen (`port=52060`). Für DXLog auf einem anderen PC dessen
+   IP-Adresse eintragen.
+
+Dieses Fenster lässt sich neben dem DXLog-Hauptdecoder oder auch ohne ihn
+verwenden.
+
+### 6.5 FSK-Senden über EasyFSK / TinyFSK / EasyFSK PLUS
+1. Die Box über USB anschließen. Sie tastet FSK und PTT des Funkgeräts
+   selbst.
+2. Settings → Transmit via: **EasyFSK / TinyFSK**, EasyFSK port: ihr
+   COM-Port.
+3. Der Logger darf diesen COM-Port nicht geöffnet haben (weder CAT noch
+   PTT).
+4. Der Logger sendet wie mit MMTTY. IonoTTY schickt den Text an die Box,
+   und die Box erledigt Baudot, Timing, FSK, PTT und die PA-Sequenzsteuerung
+   selbst.
+
+### 6.6 SDR über TCI (ExpertSDR2/3 und andere)
+1. Im SDR den TCI-Server einschalten (Standardport 40001).
+2. Settings → Receive from: **TCI** (Ton vom SDR statt von der Soundkarte)
+   und/oder Transmit via: **TCI (AFSK)**.
+3. TCI server: `localhost:40001` oder die IP-Adresse des PCs mit dem SDR.
+4. Betriebsart (DIGU/DIGL) und Leistung im SDR einstellen.
+5. Kommt keine Verbindung zustande, **TCI log >>** öffnen. Es zeigt den
+   Verbindungsfehler, die Befehle und alle 5 s eine Audio-Übersicht.
+
+Empfang und Senden über TCI lassen sich auch getrennt nutzen, etwa Empfang
+von der Soundkarte und Senden über TCI.
+
+## 7. Fehlersuche
+
+| Problem | Was versuchen |
+|---|---|
+| Es wird nichts dekodiert | Soundkarte und Kanal prüfen; das Signal muss im Spektrum zwischen M und S liegen; AFC einschalten |
+| Der Text ist vertauschter Unsinn | Rev versuchen |
+| C schreibt nichts | C kann nur 45,45 Bd / 170 Hz; prüfen, ob es im Menü Decode eingeschaltet ist |
+| C schreibt spät und in Schüben | der PC kommt nicht hinterher: Decode → C: low CPU; die Warnung steht im Log unter Settings |
+| TCI verbindet nicht | TCI log >>; ist der TCI-Server im SDR eingeschaltet und stimmt der Port? |
+| DXLog-Fenster ist leer | gleicher Port in IonoTTY und in `ExtDecoder.ini`, Firewall, Send text eingeschaltet |
+| DXLog verwendet IonoTTY nicht | in `mmtty.exe` umbenennen |
+| EasyFSK sendet nicht | richtiger COM-Port, Port nicht im Logger geöffnet; die Box sendet nach dem Einschalten `cmd:` |
+
+## 8. Beispiel der Kommunikation mit den DXLog-Fenstern
+
+### 8.1 Fenster „Ext RTTY decoder“ (UDP, Port 52060)
+
+IonoTTY sendet UDP-Datagramme, wartet auf nichts und hört auf nichts. Jede
+Nachricht ist eine Zeile `BEFEHL|Daten`, abgeschlossen mit dem Zeichen LF.
+Ein Zeilenumbruch im Text wird als die zwei Zeichen `\` und `n` gesendet.
+
+Text wird nach einem Leerzeichen oder am Zeilenende gesendet, spätestens
+150 ms nach dem ersten wartenden Zeichen oder wenn 200 Zeichen warten.
+
+Beispielablauf, wenn IonoTTY `CQ TEST OK2ZAW` dekodiert, der Benutzer das
+Rufzeichen doppelt anklickt und dann das Fenster löscht:
+
+```
+Zeit     Datagramm (was auf UDP-Port 52060 ankommt)
+0,000 s  HELLO|IonoTTY 0.8.5↵           ← Programmstart / Send text ein
+2,400 s  TXT|CQ ↵                       ← nach Leerzeichen, Leerzeichen bleibt
+2,550 s  TXT|TE↵                        ← 150 ms ohne Leerzeichen
+2,850 s  TXT|ST ↵
+3,700 s  TXT|OK2ZAW\n↵                  ← Zeilenende vom Decoder = Zeichen \ und n
+5,100 s  CALL|OK2ZAW↵                   ← Doppelklick auf Rufzeichen in IonoTTY
+7,000 s  CLR|↵                          ← Clear des Fensters, das zum Logger geht
+```
+
+(`↵` ist das LF-Byte, das die Nachricht abschließt.)
+
+Das Fenster in DXLog hängt den Text an, `\n` bricht die Zeile um, `CALL`
+setzt das Rufzeichen in die Eingabezeile des Logs und `CLR` löscht das
+Fenster.
+
+Test ohne DXLog: das Fenster in DXLog schließen und ausführen
+
+```
+python -c "import socket;s=socket.socket(2,2);s.bind(('127.0.0.1',52060));[print(s.recv(2000)) for _ in iter(int,1)]"
+```
+
+Ausgegeben wird z. B. `b'HELLO|IonoTTY 0.8.5\n'`, `b'TXT|CQ \n'` usw.
+
+### 8.2 Hauptdecoder von DXLog / N1MM (MMTTY-Schnittstelle)
+
+Logger und IonoTTY tauschen Windows-Nachrichten mit dem registrierten
+Namen `"MMTTY"` aus und teilen sich den Speicher `COMARRAY` (Spektrum,
+Version, Überlauf). Vereinfachter Ablauf:
+
+```
+Logger → startet mmtty.exe -r -m -h<Logger-Fenster> -C<gemeinsamer Speicher>
+IonoTTY → Logger  TXM_THREAD, TXM_HANDLE, TXM_START     (alle 0,5 s)
+Logger  → IonoTTY RXM_HANDLE                            (Handshake fertig)
+Logger  → IonoTTY RXM_SETMARK 2125, RXM_SETSPACE 2295, RXM_SETBAUD 45,45
+IonoTTY → Logger  TXM_MARK, TXM_SPACE, TXM_BAUD          (Bestätigung)
+IonoTTY → Logger  TXM_LEVEL (alle 100 ms), Spektrum in arrayFFT
+IonoTTY → Logger  TXM_CHAR 'C', TXM_CHAR 'Q', TXM_CHAR ' ', …  (dekodierter Text)
+
+Senden (Makro):
+Logger  → IonoTTY RXM_PTT 2                             (TX ein)
+Logger  → IonoTTY RXM_CHAR 'C', 'Q', ' ', 'T', …
+Logger  → IonoTTY RXM_PTT 1                             (nach dem Senden zurück auf RX)
+IonoTTY → Logger  TXM_PTTEVENT 1 … TXM_PTTEVENT 0        (TX begonnen / beendet)
+
+Beenden:
+Logger  → IonoTTY RXM_EXIT
+```
+
+`RXM_PTT 0` (oder 5) bricht das Senden sofort ab und verwirft den
+restlichen Text. Wie viel Text noch wartet, steht im gemeinsamen Speicher
+(`txBuffCount`).
+
+## 9. Beispiel der Kommunikation mit EasyFSK / TinyFSK
+
+Die Box hängt an einem COM-Port mit 9600 Bd, 8-N-1. IonoTTY schickt ihr
+ASCII:
+
+| IonoTTY sendet | Bedeutung |
+|---|---|
+| `[` | TX ein (PTT) |
+| Text | zu sendende Zeichen (die Box wandelt sie in Baudot um) |
+| `]` | nach dem Senden des Textes zurück auf Empfang |
+| `\` | sofort zurück auf Empfang, restlichen Text verwerfen |
+| `~4` / `~5` / `~7` | Geschwindigkeit 45,45 / 50 / 75 Bd (nur bei Änderung; wird im EEPROM gespeichert) |
+
+Die Box sendet ein **Echo** jedes gesendeten Zeichens zurück und schreibt
+nach dem Abschalten der PTT `cmd:` in eine eigene Zeile. Dasselbe sendet sie
+nach dem Einschalten. Am Echo erkennt IonoTTY, was schon hinausgegangen
+ist, und an `cmd:` das Ende des Sendens (dann schickt es dem Logger
+`TXM_PTTEVENT 0`).
+
+Beispiel, wenn der Logger das Makro `CQ TEST OK2ZAW` sendet und dann auf RX
+schaltet:
+
+```
+Richtung      Daten auf dem COM-Port
+IonoTTY → Box [                    ← RXM_PTT 2 vom Logger: PTT ein
+IonoTTY → Box CQ TEST OK2ZAW       ← RXM_CHAR vom Logger
+IonoTTY → Box ]                    ← RXM_PTT 1: nach dem Senden zurück auf RX
+Box → IonoTTY CQ TEST OK2ZAW       ← Echo, Zeichen für Zeichen, wie es auf Sendung geht
+Box → IonoTTY ↵cmd:↵               ← PTT aus, Senden beendet
+```
+
+Abbruch mittendrin (z. B. Esc im Logger, `RXM_PTT 0`):
+
+```
+IonoTTY → Box [CQ TEST OK2Z…
+IonoTTY → Box \                    ← sofort RX, der Rest wird verworfen
+Box → IonoTTY CQ TE↵cmd:↵
+```
+
+Geschwindigkeitswechsel auf 50 Bd vom Logger (`RXM_SETBAUD`):
+
+```
+IonoTTY → Box ~5
+```
+
+Zeichen, die ITA2 nicht kennt, lässt die Box weg. Kleinbuchstaben wandelt
+sie in Großbuchstaben um. Die Umschaltung LTRS/FIGS und die 1,5 Stoppbits
+erledigt sie selbst.
+
+## 10. Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `ionotty.exe` | das Programm |
+| `ionotty.ini` | Einstellungen (neben der EXE) |
+| `MASTER.SCP` | Rufzeichenliste für Vorschläge (neben der EXE, optional) |
+| `deeprtty.NOTICE` | Lizenz der DeepRTTY-Gewichte (MIT) |
+| `testhost.exe` | emulierter Logger zum Testen ohne N1MM/DXLog |
+| `decode_wav.exe` | dekodiert eine WAV-Datei von der Kommandozeile (`IONOTTY_DEC=A/B/C`) |
+| `testsets/` (auf GitHub) | Testaufnahmen mit Referenztext |
+
+Kontakt und Rückmeldungen: honza@ok2zaw.com, https://github.com/ok2zaw/IonoTTY
+
+VY73 Jan OK2ZAW
