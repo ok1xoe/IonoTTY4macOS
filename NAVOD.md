@@ -151,12 +151,16 @@ text čtete v jeho oknech. Ruční vysílání jde přes View → TX bar.
 3. N1MM spustí IonoTTY a ovládá ho: nastaví mark/space/rychlost, dostává
    text, spektrum a úroveň signálu. Makra N1MM vysílají přes IonoTTY.
 
+![IonoTTY jako dekodér N1MM Logger+ (vlevo IonoTTY, vpravo okna N1MM)](docs/n1mm.png)
+
 ### 6.3 DXLog (místo MMTTY)
 1. **Přejmenujte `ionotty.exe` na `mmtty.exe`.** Bez toho ho DXLog jako
    hlavní dekodér nepoužije.
 2. *Options > RTTY Configuration*: jako dekodér vyberte MMTTY a zadejte cestu
    k `mmtty.exe`.
 3. Okno dekodéru otevřete z menu *Windows*.
+
+![IonoTTY s DXLogem: nahoře IonoTTY a GRITTY, dole okna DXLogu včetně „Ext RTTY decoder (IonoTTY)“](docs/dxlog.png)
 
 ### 6.4 DXLog + okno „Ext RTTY decoder“ (UDP)
 Toto okno (Custom Form DLL ze složky `DXlog/` v repozitáři) ukazuje text
