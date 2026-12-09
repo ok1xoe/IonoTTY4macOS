@@ -17,6 +17,11 @@ over TCI.
 | Čeština | [NAVOD.md](NAVOD.md) | [IonoTTY-navod.pdf](docs/IonoTTY-navod.pdf) | [navod.html](docs/navod.html) |
 | Deutsch | [ANLEITUNG.md](ANLEITUNG.md) | [IonoTTY-Anleitung.pdf](docs/IonoTTY-Anleitung.pdf) | [anleitung.html](docs/anleitung.html) |
 
+**DXLog windows for IonoTTY and GRITTY, installation guide (PDF):**
+[English](DXlog/docs/INSTALL.pdf) ·
+[Čeština](DXlog/docs/INSTALL_cs.pdf) ·
+[Deutsch](DXlog/docs/INSTALL_de.pdf)
+
 The guide covers all functions, connecting to N1MM, DXLog, TCI and EasyFSK,
 troubleshooting and examples of the protocol traffic.
 
@@ -107,9 +112,15 @@ callsign or a number to put it into the DXLog entry line.
 **Installation:** copy the ready-made DLL from
 [`DXlog/release/`](DXlog/release/) to `%APPDATA%\DXLog.net\CustomForms\`,
 or build it with `DXlog\IonoTTY\build.bat` / `DXlog\Gritty\build_gritty.bat`
-(.NET SDK 8). Full guide with screenshots:
-**[DXlog/docs/INSTALL.md](DXlog/docs/INSTALL.md)**
-([PDF](DXlog/docs/INSTALL.pdf)), overview in
+(.NET SDK 8).
+
+| Installation guide | Markdown | PDF |
+|---|---|---|
+| English | [INSTALL.md](DXlog/docs/INSTALL.md) | [INSTALL.pdf](DXlog/docs/INSTALL.pdf) |
+| Čeština | [INSTALL_cs.md](DXlog/docs/INSTALL_cs.md) | [INSTALL_cs.pdf](DXlog/docs/INSTALL_cs.pdf) |
+| Deutsch | [INSTALL_de.md](DXlog/docs/INSTALL_de.md) | [INSTALL_de.pdf](DXlog/docs/INSTALL_de.pdf) |
+
+Overview in
 [DXlog/README.md](DXlog/README.md), protocol in
 [DXlog/docs/PROTOCOL.md](DXlog/docs/PROTOCOL.md).
 
