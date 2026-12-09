@@ -1,0 +1,23 @@
+file,snr_db_3khz,baud,mark_hz,space_hz,polarity,fading,qrm,offset_hz,drift_hz,seconds
+01_clean_45-170.wav,30,45.45,2125.0,2295.0,normal,none,none,0.0,0.0,44.5
+02_awgn_+10dB.wav,10,45.45,2125.0,2295.0,normal,none,none,0.0,0.0,46.2
+03_awgn_+6dB.wav,6,45.45,2125.0,2295.0,normal,none,none,0.0,0.0,46.5
+04_awgn_+3dB.wav,3,45.45,2125.0,2295.0,normal,none,none,0.0,0.0,45.2
+05_awgn_0dB.wav,0,45.45,2125.0,2295.0,normal,none,none,0.0,0.0,45.5
+06_awgn_-3dB.wav,-3,45.45,2125.0,2295.0,normal,none,none,0.0,0.0,44.5
+07_awgn_-6dB.wav,-6,45.45,2125.0,2295.0,normal,none,none,0.0,0.0,46.5
+08_ccir-good_+10dB.wav,10,45.45,2125.0,2295.0,normal,0.5 ms / 0.1 Hz,none,0.0,0.0,44.2
+09_ccir-moderate_+10dB.wav,10,45.45,2125.0,2295.0,normal,1.0 ms / 0.5 Hz,none,0.0,0.0,46.2
+10_ccir-poor_+10dB.wav,10,45.45,2125.0,2295.0,normal,2.0 ms / 1.0 Hz,none,0.0,0.0,46.9
+11_ccir-poor_+3dB.wav,3,45.45,2125.0,2295.0,normal,2.0 ms / 1.0 Hz,none,0.0,0.0,45.9
+12_flutter_+10dB.wav,10,45.45,2125.0,2295.0,normal,0.5 ms / 10.0 Hz,none,0.0,0.0,45.9
+13_qsb-rayleigh_+6dB.wav,6,45.45,2125.0,2295.0,normal,0.0 ms / 0.2 Hz,none,0.0,0.0,46.9
+14_qrm-rtty_+250Hz_+10dB-stronger.wav,10,45.45,2125.0,2295.0,normal,none,rtty +250 Hz +10 dB,0.0,0.0,44.9
+15_qrm-rtty_+120Hz_same-level.wav,10,45.45,2125.0,2295.0,normal,none,rtty +120 Hz +0 dB,0.0,0.0,46.5
+16_qrm-cw_+60Hz.wav,10,45.45,2125.0,2295.0,normal,none,cw +60 Hz +0 dB,0.0,0.0,44.5
+17_drift_60Hz_+6dB.wav,6,45.45,2125.0,2295.0,normal,none,none,0.0,60.0,44.5
+18_offtune_+40Hz_+6dB.wav,6,45.45,2125.0,2295.0,normal,none,none,40.0,0.0,45.9
+19_50bd-170_+6dB.wav,6,50.0,2125.0,2295.0,normal,none,none,0.0,0.0,41.3
+20_75bd-170_+6dB.wav,6,75.0,2125.0,2295.0,normal,none,none,0.0,0.0,33.5
+21_45bd-850_+6dB.wav,6,45.45,1275.0,2125.0,normal,none,none,0.0,0.0,46.9
+22_reversed_+6dB.wav,6,45.45,2125.0,2295.0,reversed,none,none,0.0,0.0,45.9
