@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DXLog.net decoder windows: installation and settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<section id="dxlognet-decoder-windows-installation-and-settings"
+class="level1">
+<h1>DXLog.net decoder windows: installation and settings</h1>
+<p>Two plug-in windows (DXLog <em>Custom Forms</em>) that show decoded
+RTTY text from <strong>IonoTTY</strong> and <strong>GRITTY</strong>
+directly in DXLog.net. Click a callsign or a number to put it into the
+entry line.</p>
+<p><img src="img/dxlog1.png"
+alt="DXLog with the IonoTTY and GRITTY windows" /></p>
+<p><em>Bottom right: Ext RTTY decoder (IonoTTY) and Ext RTTY decoder
+(GRITTY) next to the built-in MMTTY and 2Tone windows. Callsigns have a
+colored background: blue = new, gray = already in the log.</em></p>
+<section id="two-ways-to-install" class="level2">
+<h2>Two ways to install</h2>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>Option 1: copy the DLL</th>
+<th>Option 2: build with .NET</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>What you do</td>
+<td>Copy the ready-made DLL from GitHub</td>
+<td>Compile the DLL on your PC with <code>build.bat</code></td>
+</tr>
+<tr class="even">
+<td>What you need</td>
+<td>Nothing extra</td>
+<td>.NET SDK 8</td>
+</tr>
+<tr class="odd">
+<td>Time</td>
+<td>1 minute</td>
+<td>about 5 minutes the first time</td>
+</tr>
+<tr class="even">
+<td>When to use</td>
+<td>Usually: same or similar DXLog version</td>
+<td>The DLL does not load, or after a major DXLog update</td>
+</tr>
+</tbody>
+</table>
+<div class="note"><span class="label">Tip</span><p>Try <strong>Option 1</strong> first. Use Option 2 only if the
+window does not open in your DXLog version.</p></div>
+</section>
+<section id="option-1-copy-the-ready-made-dll" class="level2">
+<h2>Option 1: copy the ready-made DLL</h2>
+<p>The DLLs are in the GitHub folder <a
+href="https://github.com/ok2zaw/IonoTTY/tree/main/DXlog/release"><code>DXlog/release</code></a>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Window in the Custom menu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>DXLogExtDecoder.dll</code></td>
+<td>Ext RTTY decoder (IonoTTY)</td>
+</tr>
+<tr class="even">
+<td><code>DXLogExtDecoder_gritty.dll</code></td>
+<td>Ext RTTY decoder (GRITTY)</td>
+</tr>
+</tbody>
+</table>
+<ol type="1">
+<li><strong>Close DXLog.</strong></li>
+<li>Download one or both DLLs: open the file on GitHub and click
+<strong>Download raw file</strong>.</li>
+<li>If Windows blocks the downloaded file, right-click it, choose
+<strong>Properties</strong> and tick <strong>Unblock</strong>.</li>
+<li>Open <code>%APPDATA%\DXLog.net\</code> (type it into the Explorer
+address bar). Create a <code>CustomForms</code> subfolder if it does not
+exist.</li>
+<li>Copy the DLL(s) into
+<code>%APPDATA%\DXLog.net\CustomForms\</code>.</li>
+<li>Start DXLog. Open <strong>Custom → Ext RTTY decoder
+(IonoTTY)</strong> and/or <strong>Custom → Ext RTTY decoder
+(GRITTY)</strong>.</li>
+</ol>
+<div class="note"><span class="label">Note</span><p>Moving to another PC? Copy also <code>ExtDecoder.ini</code>
+and <code>ExtDecoder_gritty.ini</code> from
+<code>%APPDATA%\DXLog.net\</code> to keep your colors, fonts, ports and
+the MASTER.SCP path.</p></div>
+</section>
+<section id="option-2-build-with-net" class="level2">
+<h2>Option 2: build with .NET</h2>
+<p>Do this on the Windows PC where DXLog is installed. Visual Studio is
+not needed.</p>
+<ol type="1">
+<li>Install the <a href="https://dotnet.microsoft.com/download">.NET SDK
+8</a> (x64).</li>
+<li>Download this repository (<strong>Code → Download ZIP</strong>) and
+unpack it.</li>
+<li><strong>Close DXLog.</strong></li>
+<li>Double-click <code>DXlog\IonoTTY\build.bat</code> and/or
+<code>DXlog\Gritty\build_gritty.bat</code>. Each script:
+<ul>
+<li>finds DXLog in <code>C:\Program Files (x86)\DXLog.net</code> (or
+<code>C:\Program Files\DXLog.net</code>),</li>
+<li>builds the DLL (x86, .NET Framework 4.8) against your DXLog
+version,</li>
+<li>copies it to <code>%APPDATA%\DXLog.net\CustomForms\</code>.</li>
+</ul></li>
+<li>Start DXLog and open the windows from the <strong>Custom</strong>
+menu.</li>
+</ol>
+<div class="note"><span class="label">Note</span><p>The first build downloads the .NET Framework 4.8 reference
+assemblies, so it needs internet access. If DXLog is installed
+elsewhere, edit the <code>set DXLOG=...</code> line in the BAT file.</p></div>
+</section>
+<section id="connecting-the-decoders" class="level2">
+<h2>Connecting the decoders</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Window</th>
+<th>Connection</th>
+<th>How to set it up</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IonoTTY</td>
+<td>UDP <code>127.0.0.1:52060</code></td>
+<td>In IonoTTY, set the DXLog target to <code>127.0.0.1</code> and port
+<code>52060</code>.</td>
+</tr>
+<tr class="even">
+<td>GRITTY</td>
+<td>TCP <code>127.0.0.1:7500</code></td>
+<td>Start GRITTY on the same PC. The window connects by itself and
+reconnects every 3 s. The title shows <em>connected</em> or <em>waiting
+for GRITTY</em>.</td>
+</tr>
+</tbody>
+</table>
+<p>A different port can be set with <code>port=</code> in
+<code>ExtDecoder.ini</code> or <code>ExtDecoder_gritty.ini</code> (see
+below).</p>
+</section>
+<section id="working-with-the-window" class="level2">
+<h2>Working with the window</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Click a callsign</strong></td>
+<td>Clears the entry line (Alt+W) and types the callsign.</td>
+</tr>
+<tr class="even">
+<td><strong>Click a number</strong> (e.g. <code>015</code>)</td>
+<td>Replaces the field where the DXLog cursor is (serial number,
+zone…).</td>
+</tr>
+<tr class="odd">
+<td><strong>Ctrl+click any word</strong></td>
+<td>Replaces the current field with that word (name, state…).</td>
+</tr>
+<tr class="even">
+<td><strong>Scroll up</strong></td>
+<td>The window stops following new text so you can read. Scroll back to
+the bottom and it follows again.</td>
+</tr>
+</tbody>
+</table>
+<div class="note"><span class="label">Important</span><p>Alt+W clears the whole entry line. Always click the
+<strong>callsign first</strong> and the <strong>number
+second</strong>.</p></div>
+</section>
+<section id="callsign-highlighting" class="level2">
+<h2>Callsign highlighting</h2>
+<p>Every callsign in the text gets a <strong>colored
+background</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Background (default)</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Blue</strong> <code>#00468C</code></td>
+<td>New callsign (and found in MASTER.SCP when the check is on).</td>
+</tr>
+<tr class="even">
+<td><strong>Gray</strong> <code>#6E6E6E</code></td>
+<td>Already in the current DXLog log (any band). The window updates
+after every saved QSO.</td>
+</tr>
+<tr class="odd">
+<td><strong>Orange</strong> <code>#965000</code></td>
+<td>Not in MASTER.SCP, probably a decoding error.</td>
+</tr>
+</tbody>
+</table>
+<p>In the GRITTY window, <strong>uncertain characters</strong> (GRITTY
+marks them as weak) are shown in gray text. Late corrections from GRITTY
+replace the characters that are already on screen.</p>
+<p><strong>MASTER.SCP:</strong> the window looks for
+<code>MASTER.SCP</code> in <code>%APPDATA%\DXLog.net\</code> and in the
+DXLog folder. Another file can be chosen from the menu.</p>
+</section>
+<section id="appearance-and-settings" class="level2">
+<h2>Appearance and settings</h2>
+<p><strong>Right-click</strong> inside the window to open the menu:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Menu item</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Background color…</td>
+<td>Window background color.</td>
+</tr>
+<tr class="even">
+<td>Text color…</td>
+<td>Color of the decoded text.</td>
+</tr>
+<tr class="odd">
+<td>Font and size…</td>
+<td>Font face and size (a monospaced font such as Consolas works
+best).</td>
+</tr>
+<tr class="even">
+<td>Larger font / Smaller font</td>
+<td>Font size one step up or down. <strong>Ctrl + mouse wheel</strong>
+does the same.</td>
+</tr>
+<tr class="odd">
+<td>Highlight callsigns</td>
+<td>Turns the colored callsign background on or off.</td>
+</tr>
+<tr class="even">
+<td>Check against MASTER.SCP</td>
+<td>Turns the orange "not in SCP" marking on or off.</td>
+</tr>
+<tr class="odd">
+<td>Select MASTER.SCP file…</td>
+<td>Chooses the SCP file to check against.</td>
+</tr>
+<tr class="even">
+<td>Callsign color…</td>
+<td>Background of new callsigns.</td>
+</tr>
+<tr class="odd">
+<td>Callsign color – already in log…</td>
+<td>Background of worked callsigns.</td>
+</tr>
+<tr class="even">
+<td>Callsign color – not in SCP…</td>
+<td>Background of callsigns missing from MASTER.SCP.</td>
+</tr>
+<tr class="odd">
+<td>Uncertain characters color…</td>
+<td>GRITTY window only: text color of weak characters.</td>
+</tr>
+<tr class="even">
+<td>Clear window</td>
+<td>Deletes all text in the window.</td>
+</tr>
+</tbody>
+</table>
+<p>All settings are saved automatically, one file per window, in
+<code>%APPDATA%\DXLog.net\</code>:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode ini"><code class="sourceCode ini"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">port</span><span class="ot">=</span><span class="dv">52060</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dt">wipekey</span><span class="ot">=</span><span class="st">%w</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="dt">backcolor</span><span class="ot">=</span><span class="st">#000000</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="dt">forecolor</span><span class="ot">=</span><span class="st">#90EE90</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="dt">fontname</span><span class="ot">=</span><span class="st">Consolas</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="dt">fontsize</span><span class="ot">=</span><span class="dv">10</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="dt">highlight</span><span class="ot">=</span><span class="dv">1</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="dt">usescp</span><span class="ot">=</span><span class="dv">1</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="dt">callback</span><span class="ot">=</span><span class="st">#00468C</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="dt">dupeback</span><span class="ot">=</span><span class="st">#6E6E6E</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="dt">unknownback</span><span class="ot">=</span><span class="st">#965000</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="dt">scpfile</span><span class="ot">=</span></span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>port</code></td>
+<td>IonoTTY: UDP port (52060). GRITTY: TCP port (7500).</td>
+</tr>
+<tr class="even">
+<td><code>host</code></td>
+<td>GRITTY only: address of the PC running GRITTY (127.0.0.1).</td>
+</tr>
+<tr class="odd">
+<td><code>wipekey</code></td>
+<td>Key that clears the entry line, in SendKeys syntax (<code>%w</code>
+= Alt+W).</td>
+</tr>
+<tr class="even">
+<td><code>backcolor</code>, <code>forecolor</code></td>
+<td>Window background and text color.</td>
+</tr>
+<tr class="odd">
+<td><code>fontname</code>, <code>fontsize</code></td>
+<td>Font face and size.</td>
+</tr>
+<tr class="even">
+<td><code>highlight</code>, <code>usescp</code></td>
+<td>Callsign highlighting and MASTER.SCP check (1 = on, 0 = off).</td>
+</tr>
+<tr class="odd">
+<td><code>callback</code>, <code>dupeback</code>,
+<code>unknownback</code></td>
+<td>Background of new / already logged / not-in-SCP callsigns.</td>
+</tr>
+<tr class="even">
+<td><code>scpfile</code></td>
+<td>Path to MASTER.SCP (empty = search automatically).</td>
+</tr>
+<tr class="odd">
+<td><code>weakcolor</code></td>
+<td>GRITTY only: text color of uncertain characters.</td>
+</tr>
+</tbody>
+</table>
+<p>Do not put comments on the same line as a value.</p>
+</section>
+<section id="troubleshooting" class="level2">
+<h2>Troubleshooting</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Problem</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>No <strong>Custom</strong> menu</td>
+<td>The DLL is not in <code>%APPDATA%\DXLog.net\CustomForms\</code>, or
+DXLog was not restarted.</td>
+</tr>
+<tr class="even">
+<td>Error when opening a window</td>
+<td>The DLL was built for a different DXLog version. Use <strong>Option
+2</strong>.</td>
+</tr>
+<tr class="odd">
+<td>IonoTTY window stays empty</td>
+<td>Check that the port is the same in IonoTTY and
+<code>ExtDecoder.ini</code> (default 52060). Check the firewall.</td>
+</tr>
+<tr class="even">
+<td>GRITTY window shows <em>waiting for GRITTY</em></td>
+<td>GRITTY is not running, or uses a different TCP port than
+<code>ExtDecoder_gritty.ini</code>.</td>
+</tr>
+<tr class="odd">
+<td>Callsigns are not highlighted</td>
+<td>Turn on <strong>Highlight callsigns</strong> in the right-click
+menu.</td>
+</tr>
+</tbody>
+</table>
+<div class="warning"><span class="label">Warning</span><p>DXLog has no documented API for the entry line, so the
+windows send keystrokes. If another program takes the keyboard focus at
+that moment, the text can land there instead.</p></div>
+</section>
+</section>
+
+</body></html>

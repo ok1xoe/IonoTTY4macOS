@@ -1,32 +1,152 @@
-# Part 2: Install by copying ready-made files
+# DXLog.net decoder windows: installation and settings
 
-Use this to install the windows on a PC without building them. No .NET SDK is needed.
+Two plug-in windows (DXLog *Custom Forms*) that show decoded RTTY text from **IonoTTY** and **GRITTY** directly in DXLog.net. Click a callsign or a number to put it into the entry line.
 
-## Files
-| File | Where to get it | Copy to | Required |
-|---|---|---|---|
-| `DXLogExtDecoder.dll` | [`release/`](../release/) | `%APPDATA%\DXLog.net\CustomForms\` | for the IonoTTY window |
-| `DXLogExtDecoder_gritty.dll` | [`release/`](../release/) | `%APPDATA%\DXLog.net\CustomForms\` | for the GRITTY window |
-| `ExtDecoder.ini` | your other PC, `%APPDATA%\DXLog.net\` | `%APPDATA%\DXLog.net\` | optional (IonoTTY window settings) |
-| `ExtDecoder_gritty.ini` | your other PC, `%APPDATA%\DXLog.net\` | `%APPDATA%\DXLog.net\` | optional (GRITTY window settings) |
+![DXLog with the IonoTTY and GRITTY windows](img/dxlog1.png)
 
-Tip: type `%APPDATA%` into the Explorer address bar to open `C:\Users\<name>\AppData\Roaming`.
+*Bottom right: Ext RTTY decoder (IonoTTY) and Ext RTTY decoder (GRITTY) next to the built-in MMTTY and 2Tone windows. Callsigns have a colored background: blue = new, gray = already in the log.*
 
-## Steps
+## Two ways to install
+
+| | Option 1: copy the DLL | Option 2: build with .NET |
+|---|---|---|
+| What you do | Copy the ready-made DLL from GitHub | Compile the DLL on your PC with `build.bat` |
+| What you need | Nothing extra | .NET SDK 8 |
+| Time | 1 minute | about 5 minutes the first time |
+| When to use | Usually: same or similar DXLog version | The DLL does not load, or after a major DXLog update |
+
+> [!TIP]
+> Try **Option 1** first. Use Option 2 only if the window does not open in your DXLog version.
+
+## Option 1: copy the ready-made DLL
+
+The DLLs are in the GitHub folder [`DXlog/release`](https://github.com/ok2zaw/IonoTTY/tree/main/DXlog/release):
+
+| File | Window in the Custom menu |
+|---|---|
+| `DXLogExtDecoder.dll` | Ext RTTY decoder (IonoTTY) |
+| `DXLogExtDecoder_gritty.dll` | Ext RTTY decoder (GRITTY) |
+
 1. **Close DXLog.**
-2. Open `%APPDATA%\DXLog.net\`. Create the `CustomForms` subfolder if it does not exist.
-3. Copy `DXLogExtDecoder.dll` and/or `DXLogExtDecoder_gritty.dll` into `%APPDATA%\DXLog.net\CustomForms\`.
-4. Optionally copy the `.ini` files into `%APPDATA%\DXLog.net\` to carry over colors, fonts, ports and the MASTER.SCP path. Without them the windows start with default settings and create the files when you change something.
-5. If the `.ini` points to a MASTER.SCP file (`scpfile=`), make sure the file exists at the same path, or select it again from the right-click menu.
-6. If Windows blocks a downloaded DLL: right-click the file, choose **Properties**, and tick **Unblock**.
-7. Start DXLog and open **Custom → Ext RTTY decoder (IonoTTY)** and/or **Custom → Ext RTTY decoder (GRITTY)**.
+2. Download one or both DLLs: open the file on GitHub and click **Download raw file**.
+3. If Windows blocks the downloaded file, right-click it, choose **Properties** and tick **Unblock**.
+4. Open `%APPDATA%\DXLog.net\` (type it into the Explorer address bar). Create a `CustomForms` subfolder if it does not exist.
+5. Copy the DLL(s) into `%APPDATA%\DXLog.net\CustomForms\`.
+6. Start DXLog. Open **Custom → Ext RTTY decoder (IonoTTY)** and/or **Custom → Ext RTTY decoder (GRITTY)**.
 
-## Requirements
-- Windows with **.NET Framework 4.8** (included in Windows 10/11, also needed by DXLog itself).
-- **The same or a similar DXLog version** as the one the DLLs were built against. If a window fails to load after a DXLog update, rebuild it as described in [BUILD.md](BUILD.md).
+> [!NOTE]
+> Moving to another PC? Copy also `ExtDecoder.ini` and `ExtDecoder_gritty.ini` from `%APPDATA%\DXLog.net\` to keep your colors, fonts, ports and the MASTER.SCP path.
+
+## Option 2: build with .NET
+
+Do this on the Windows PC where DXLog is installed. Visual Studio is not needed.
+
+1. Install the [.NET SDK 8](https://dotnet.microsoft.com/download) (x64).
+2. Download this repository (**Code → Download ZIP**) and unpack it.
+3. **Close DXLog.**
+4. Double-click `DXlog\IonoTTY\build.bat` and/or `DXlog\Gritty\build_gritty.bat`. Each script:
+   - finds DXLog in `C:\Program Files (x86)\DXLog.net` (or `C:\Program Files\DXLog.net`),
+   - builds the DLL (x86, .NET Framework 4.8) against your DXLog version,
+   - copies it to `%APPDATA%\DXLog.net\CustomForms\`.
+5. Start DXLog and open the windows from the **Custom** menu.
+
+> [!NOTE]
+> The first build downloads the .NET Framework 4.8 reference assemblies, so it needs internet access. If DXLog is installed elsewhere, edit the `set DXLOG=...` line in the BAT file.
+
+## Connecting the decoders
+
+| Window | Connection | How to set it up |
+|---|---|---|
+| IonoTTY | UDP `127.0.0.1:52060` | In IonoTTY, set the DXLog target to `127.0.0.1` and port `52060`. |
+| GRITTY | TCP `127.0.0.1:7500` | Start GRITTY on the same PC. The window connects by itself and reconnects every 3 s. The title shows *connected* or *waiting for GRITTY*. |
+
+A different port can be set with `port=` in `ExtDecoder.ini` or `ExtDecoder_gritty.ini` (see below).
+
+## Working with the window
+
+| Action | Result |
+|---|---|
+| **Click a callsign** | Clears the entry line (Alt+W) and types the callsign. |
+| **Click a number** (e.g. `015`) | Replaces the field where the DXLog cursor is (serial number, zone…). |
+| **Ctrl+click any word** | Replaces the current field with that word (name, state…). |
+| **Scroll up** | The window stops following new text so you can read. Scroll back to the bottom and it follows again. |
+
+> [!IMPORTANT]
+> Alt+W clears the whole entry line. Always click the **callsign first** and the **number second**.
+
+## Callsign highlighting
+
+Every callsign in the text gets a **colored background**:
+
+| Background (default) | Meaning |
+|---|---|
+| **Blue** `#00468C` | New callsign (and found in MASTER.SCP when the check is on). |
+| **Gray** `#6E6E6E` | Already in the current DXLog log (any band). The window updates after every saved QSO. |
+| **Orange** `#965000` | Not in MASTER.SCP, probably a decoding error. |
+
+In the GRITTY window, **uncertain characters** (GRITTY marks them as weak) are shown in gray text. Late corrections from GRITTY replace the characters that are already on screen.
+
+**MASTER.SCP:** the window looks for `MASTER.SCP` in `%APPDATA%\DXLog.net\` and in the DXLog folder. Another file can be chosen from the menu.
+
+## Appearance and settings
+
+**Right-click** inside the window to open the menu:
+
+| Menu item | What it does |
+|---|---|
+| Background color… | Window background color. |
+| Text color… | Color of the decoded text. |
+| Font and size… | Font face and size (a monospaced font such as Consolas works best). |
+| Larger font / Smaller font | Font size one step up or down. **Ctrl + mouse wheel** does the same. |
+| Highlight callsigns | Turns the colored callsign background on or off. |
+| Check against MASTER.SCP | Turns the orange "not in SCP" marking on or off. |
+| Select MASTER.SCP file… | Chooses the SCP file to check against. |
+| Callsign color… | Background of new callsigns. |
+| Callsign color – already in log… | Background of worked callsigns. |
+| Callsign color – not in SCP… | Background of callsigns missing from MASTER.SCP. |
+| Uncertain characters color… | GRITTY window only: text color of weak characters. |
+| Clear window | Deletes all text in the window. |
+
+All settings are saved automatically, one file per window, in `%APPDATA%\DXLog.net\`:
+
+```ini
+port=52060
+wipekey=%w
+backcolor=#000000
+forecolor=#90EE90
+fontname=Consolas
+fontsize=10
+highlight=1
+usescp=1
+callback=#00468C
+dupeback=#6E6E6E
+unknownback=#965000
+scpfile=
+```
+
+| Key | Meaning |
+|---|---|
+| `port` | IonoTTY: UDP port (52060). GRITTY: TCP port (7500). |
+| `host` | GRITTY only: address of the PC running GRITTY (127.0.0.1). |
+| `wipekey` | Key that clears the entry line, in SendKeys syntax (`%w` = Alt+W). |
+| `backcolor`, `forecolor` | Window background and text color. |
+| `fontname`, `fontsize` | Font face and size. |
+| `highlight`, `usescp` | Callsign highlighting and MASTER.SCP check (1 = on, 0 = off). |
+| `callback`, `dupeback`, `unknownback` | Background of new / already logged / not-in-SCP callsigns. |
+| `scpfile` | Path to MASTER.SCP (empty = search automatically). |
+| `weakcolor` | GRITTY only: text color of uncertain characters. |
+
+Do not put comments on the same line as a value.
 
 ## Troubleshooting
-- **No Custom menu:** the DLL is not in `%APPDATA%\DXLog.net\CustomForms\`, or DXLog was not restarted.
-- **The window shows an error when opened:** a different DXLog version. Rebuild the DLL.
-- **IonoTTY window stays empty:** check the port in IonoTTY and in `ExtDecoder.ini` (default 52060), and the firewall.
-- **GRITTY window shows "waiting for GRITTY":** GRITTY is not running, or it uses a different TCP port than `ExtDecoder_gritty.ini`.
+
+| Problem | Solution |
+|---|---|
+| No **Custom** menu | The DLL is not in `%APPDATA%\DXLog.net\CustomForms\`, or DXLog was not restarted. |
+| Error when opening a window | The DLL was built for a different DXLog version. Use **Option 2**. |
+| IonoTTY window stays empty | Check that the port is the same in IonoTTY and `ExtDecoder.ini` (default 52060). Check the firewall. |
+| GRITTY window shows *waiting for GRITTY* | GRITTY is not running, or uses a different TCP port than `ExtDecoder_gritty.ini`. |
+| Callsigns are not highlighted | Turn on **Highlight callsigns** in the right-click menu. |
+
+> [!WARNING]
+> DXLog has no documented API for the entry line, so the windows send keystrokes. If another program takes the keyboard focus at that moment, the text can land there instead.

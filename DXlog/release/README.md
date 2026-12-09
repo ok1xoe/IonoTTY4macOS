@@ -1,6 +1,6 @@
 # Prebuilt DLLs
 
-Put the built files here:
+Ready-made DLLs (Option 1 in [INSTALL.md](../docs/INSTALL.md)):
 - `DXLogExtDecoder.dll`: IonoTTY window
 - `DXLogExtDecoder_gritty.dll`: GRITTY window
 
