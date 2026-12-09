@@ -52,9 +52,9 @@
 #include <urlmon.h>
 #include "mmtty_proto.h"
 
-#define APP_NAME    L"IonoTTY"
-#define APP_VERSION "0.8.2"
-#define APP_VERSION_W L"0.8.2"
+#define APP_NAME    L"IonoTTY by OK2ZAW"
+#define APP_VERSION "0.8.3"
+#define APP_VERSION_W L"0.8.3"
 #define VERID       "Ver1.70"        /* what hosts read from verMMTTY      */
 #define AUDIO_FS    11025.0
 #define TICK_MS     100
@@ -1543,7 +1543,7 @@ static void settings_create(void) {
   RECT r = { 0, 0, 432, SET_CTL_Y + 110 };
   const DWORD st = WS_POPUP | WS_CAPTION | WS_SYSMENU, ex = WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT;
   AdjustWindowRectEx(&r, st, FALSE, ex);
-  g_set = CreateWindowExW(ex, L"IonoTTYSettings", L"IonoTTY — Settings", st, CW_USEDEFAULT, CW_USEDEFAULT,
+  g_set = CreateWindowExW(ex, L"IonoTTYSettings", L"IonoTTY by OK2ZAW — Settings", st, CW_USEDEFAULT, CW_USEDEFAULT,
                           r.right - r.left, r.bottom - r.top, g_hwnd, NULL, GetModuleHandleW(NULL), NULL);
 }
 
@@ -1815,7 +1815,7 @@ static void update_status(void) {
   if (!S.show_ctl) {                  /* no controls bar: the state in the title */
     static wchar_t last[300];
     wchar_t t[300];
-    swprintf(t, 300, L"IonoTTY \x2014 %ls", b);
+    swprintf(t, 300, L"IonoTTY by OK2ZAW \x2014 %ls", b);
     if (wcscmp(t, last)) { wcscpy(last, t); SetWindowTextW(g_hwnd, t); }
     return;
   }
@@ -2626,7 +2626,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     } else if (id == ID_M_EXIT) {
       PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
     } else if (id == ID_M_ABOUT) {
-      MessageBoxW(g_hwnd, L"IonoTTY " APP_VERSION_W L"\nRTTY terminal with the MMTTY remote interface\n"
+      MessageBoxW(g_hwnd, L"IonoTTY by OK2ZAW, version " APP_VERSION_W L"\nRTTY terminal with the MMTTY remote interface\n"
                   L"(N1MM+, DXLog), TX via TCI or EasyFSK/TinyFSK.\n\nGPL-3.0-or-later.",
                   L"About IonoTTY", MB_OK | MB_ICONINFORMATION);
     } else if ((id == ID_LEAD || id == ID_TAIL) && code == EN_KILLFOCUS) {
@@ -2794,7 +2794,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
   /* the audio context first: the window lists its devices */
   if (ma_context_init(NULL, 0, NULL, &g_ctx) == MA_SUCCESS) g_ctx_ok = 1;
 
-  HWND h = CreateWindowExW(0, L"IonoTTY", g_remote ? L"IonoTTY — RTTY (MMTTY mode)" : L"IonoTTY — RTTY",
+  HWND h = CreateWindowExW(0, L"IonoTTY", g_remote ? L"IonoTTY by OK2ZAW — RTTY (MMTTY mode)" : L"IonoTTY by OK2ZAW — RTTY",
                            WS_OVERLAPPEDWINDOW, S.win_x, S.win_y, S.win_w, S.win_h,
                            NULL, NULL, inst, NULL);
   if (!h) return 1;
