@@ -1,3 +1,4 @@
+import CIonoTTY
 import Foundation
 
 /// The tuning the decoders and the transmitter share. Defaults as `win/main.c`.
@@ -48,3 +49,6 @@ public struct DecodedChar: Equatable, Sendable {
         self.confidence = confidence
     }
 }
+
+/// The decoded character of the C core, for the application.
+public typealias RttyChar = CIonoTTY.RttyChar

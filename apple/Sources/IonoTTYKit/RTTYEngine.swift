@@ -28,6 +28,12 @@ public struct ZoomFrame: Sendable {
     public var bins: [Float]
     public var f0: Double
     public var df: Double
+
+    public init(bins: [Float], f0: Double, df: Double) {
+        self.bins = bins
+        self.f0 = f0
+        self.df = df
+    }
 }
 
 extension RttyChar: @retroactive @unchecked Sendable {}

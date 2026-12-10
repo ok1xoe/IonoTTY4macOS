@@ -99,9 +99,10 @@ public final class AudioInput: @unchecked Sendable {
         }
         func set<T>(_ property: AudioUnitPropertyID, _ scope: AudioUnitScope, _ bus: AudioUnitElement,
                     _ value: T) throws {
-            var value = value
-            try check(AudioUnitSetProperty(unit, property, scope, bus, &value, UInt32(MemoryLayout<T>.size)),
-                      "nastavení \(property)")
+            let status = withUnsafeBytes(of: value) {
+                AudioUnitSetProperty(unit, property, scope, bus, $0.baseAddress, UInt32($0.count))
+            }
+            try check(status, "nastavení \(property)")
         }
         try set(kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, UInt32(1))
         try set(kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, UInt32(0))
