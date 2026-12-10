@@ -4,3 +4,4 @@ build/
 *.obj
 *.zip
 ionotty.ini
+!download/*.zip
