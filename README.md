@@ -9,7 +9,15 @@ over TCI.
 
 ![IonoTTY, wide window](docs/okno-siroke.png)
 
-## Download
+## macOS
+
+A native macOS application (SwiftUI) over the same decoders is in
+[`apple/`](apple/): receive with all three decoders, AFSK transmit through the
+sound card, PTT over CAT (rigctld), RTS/DTR or VOX. Signed releases:
+[Releases](https://github.com/ok1xoe/IonoTTY4macOS/releases). Setup and building:
+[apple/README.md](apple/README.md) (Czech).
+
+## Download (Windows)
 
 **[⬇ Download folder](https://github.com/ok2zaw/IonoTTY/tree/main/download)**:
 pick the newest `ionotty-X.Y.Z-win64.zip` there (older versions stay too),

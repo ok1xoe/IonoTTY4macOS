@@ -1,0 +1,18 @@
+# The macOS application builds and its tests pass.
+name: macOS CI
+on:
+  push:
+    branches: [main]
+    paths: ["apple/**", "core/**", "third_party/**", "Package.swift", ".github/workflows/macos-*.yml"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - run: apple/bundle.sh --universal --dmg

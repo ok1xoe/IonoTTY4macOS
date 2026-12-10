@@ -8,7 +8,12 @@ Nativní aplikace (SwiftUI) nad stejným C jádrem (`core/`, `third_party/drtty`
 apple/bundle.sh          # vytvoří build/IonoTTY.app
 open build/IonoTTY.app
 swift test               # testy
+apple/bundle.sh --universal --dmg   # build/IonoTTY-<verze>-macos.dmg
 ```
+
+Vydání ke stažení: tag `mac-vX.Y.Z` spustí `.github/workflows/macos-release.yml`, který DMG podepíše (Developer ID),
+notarizuje a vystaví jako GitHub Release. Potřebuje v repozitáři stejných šest tajných proměnných jako
+MacContestLogger.
 
 Potřebuje Xcode 16 nebo novější, macOS 14 nebo novější. S ad-hoc podpisem se macOS po každém novém sestavení znovu
 zeptá na mikrofon; `SIGN_IDENTITY="Apple Development: …" apple/bundle.sh` tomu zabrání.
@@ -36,7 +41,7 @@ zaklíčované, dokud `rigctld` nedostane `T 0`.
 
 ## Zatím chybí
 
-TCI, FSK přes EasyFSK/TinyFSK, ikona, podpis a notarizace, okno v MCL, aplikace pro iPad.
+TCI, FSK přes EasyFSK/TinyFSK, ikona, okno v MCL, aplikace pro iPad.
 
 ## Struktura
 
