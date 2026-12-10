@@ -1,3 +1,5 @@
+<img src="screenshots/icon.png" alt="IonoTTY icon: the crossed ellipses of the XY tuning scope" width="128">
+
 # IonoTTY for macOS
 
 A native macOS application for receiving and transmitting RTTY. It listens to the radio's sound card, decodes the
@@ -61,7 +63,7 @@ tables per recording are in [WAV-test/README.md](WAV-test/README.md).
 
 ## Not there yet
 
-TCI, FSK through EasyFSK/TinyFSK, an application icon, a window in MacContestLogger and an iPad application. The
+TCI, FSK through EasyFSK/TinyFSK, a window in MacContestLogger and an iPad application. The
 application has **not been tried on the air yet**, only on recordings and a virtual audio device.
 
 ## First setup (⌘,)
