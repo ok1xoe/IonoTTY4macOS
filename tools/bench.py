@@ -52,11 +52,11 @@ def ratio(p):
 
 
 def summary(title, rows, decoders):
-    lines = [f"**{title}**", "", "| Dekodér | Značky | Čísla spojení | Chybovost znaků (CER) |",
+    lines = [f"**{title}**", "", "| Decoder | Callsigns | Serial numbers | Character error rate (CER) |",
              "|---|---|---|---|"]
     for d, label in decoders:
         calls, nrs, cer, _ = total(rows, d)
-        lines.append(f"| {label} | {ratio(calls)} | {ratio(nrs)} | {100 * cer:.1f} % |".replace(".", ","))
+        lines.append(f"| {label} | {ratio(calls)} | {ratio(nrs)} | {100 * cer:.1f} % |")
     return lines + [""]
 
 
@@ -90,13 +90,13 @@ def either(out, name, decoders):
 
 
 def comparison(out, sets):
-    lines = ["## Srovnání s výsledky původní aplikace", "",
-             "Jan OK2ZAW zveřejnil výsledky svých dekodérů na stejných sadách v `set1/rttyx-score.txt`,",
-             "`set2/rttyx-score.txt` a v historii verzí IonoTTY (tehdy RTTYX). **Výsledky pro MMTTY, GRITTY ani 2Tone",
-             "v projektu nejsou**, `CTIMNE.md` jen popisuje, jak je na těchto sadách změřit.", "",
-             "### Dekodéry A a B", "",
-             "Hodnoty autora: verze 0.4.0 (sloupce `rttyx04a` a `rttyx04b`).", "",
-             "| Sada | Dekodér | Značky autor | Značky macOS | Čísla autor | Čísla macOS | CER autor | CER macOS | Nahrávek se stejným počtem značek |",
+    lines = ["## Comparison with the original application", "",
+             "Jan OK2ZAW published the results of his decoders on the same sets in `set1/rttyx-score.txt`,",
+             "`set2/rttyx-score.txt` and in the version history of IonoTTY (then RTTYX). **There are no results for MMTTY,",
+             "GRITTY or 2Tone in the project**, `NOTES.md` only describes how to measure them on these sets.", "",
+             "### Decoders A and B", "",
+             "The author's values: version 0.4.0 (columns `rttyx04a` and `rttyx04b`).", "",
+             "| Set | Decoder | Calls author | Calls macOS | Numbers author | Numbers macOS | CER author | CER macOS | Recordings with the same number of calls |",
              "|---|---|---|---|---|---|---|---|---|"]
     for number, (name, rows) in enumerate(sets, 1):
         totals, files = author(name)
@@ -106,26 +106,26 @@ def comparison(out, sets):
             same = sum(res[d]["call"][0] == files[base][column] for base, _, res in rows)
             lines.append(f"| {number} | {label} | {a_calls[0]}/{a_calls[1]} | {calls[0]}/{calls[1]} | "
                          f"{a_nrs[0]}/{a_nrs[1]} | {nrs[0]}/{nrs[1]} | {comma(a_cer)} % | {comma(100 * cer)} % | "
-                         f"{same} z {len(rows)} |")
+                         f"{same} of {len(rows)} |")
     e1, e2 = either(out, "set1", ["a", "b"]), either(out, "set2", ["a", "b"])
     c2 = total(sets[1][1], "c")[0]
     three = either(out, "set2", ["a", "b", "c"])
     lines += ["",
-              "Značky i čísla spojení vycházejí v součtu stejně. Malý rozdíl je jen v chybovosti znaků; od verze 0.4.0",
-              "se původní program dál vyvíjel (verze 0.10.0 je základem macOS aplikace).", "",
-              "### Dekodér C a kombinace dekodérů", "",
-              "| Ukazatel (značky) | Autor | macOS |", "|---|---|---|",
-              f"| C, sada 2 | 179/270 | {c2[0]}/{c2[1]} |",
-              f"| A nebo B, sada 1 | 204/220 | {e1[0]}/{e1[1]} |",
-              f"| A nebo B, sada 2 | 80/270 | {e2[0]}/{e2[1]} |",
-              f"| A, B nebo C, sada 2 | neuvedeno | {three[0]}/{three[1]} |", "",
-              "„A nebo B“ znamená, že značku přečetl správně aspoň jeden z dekodérů.", "",
-              "### Jak se dekodéry vyvíjely (značky, podle autora)", "",
-              "| Verze | 0.1 | 0.2 | 0.3 | 0.4 A | 0.4 B | C (od 0.6) |", "|---|---|---|---|---|---|---|"]
+              "The totals of calls and serial numbers are the same. Only the character error rate differs a little; the",
+              "original program developed further after 0.4.0 (version 0.10.0 is the base of the macOS application).", "",
+              "### Decoder C and the decoders combined", "",
+              "| Measure (calls) | Author | macOS |", "|---|---|---|",
+              f"| C, set 2 | 179/270 | {c2[0]}/{c2[1]} |",
+              f"| A or B, set 1 | 204/220 | {e1[0]}/{e1[1]} |",
+              f"| A or B, set 2 | 80/270 | {e2[0]}/{e2[1]} |",
+              f"| A, B or C, set 2 | not given | {three[0]}/{three[1]} |", "",
+              "\"A or B\" means that at least one of the two copied the call.", "",
+              "### How the decoders developed (calls, as the author gives them)", "",
+              "| Version | 0.1 | 0.2 | 0.3 | 0.4 A | 0.4 B | C (since 0.6) |", "|---|---|---|---|---|---|---|"]
     for number, (name, _) in enumerate(sets, 1):
         totals, _files = author(name)
         cells = [f"{totals[v][0][0]}/{totals[v][0][1]}" for v in ("rttyx", "rttyx02", "rttyx03", "rttyx04a", "rttyx04b")]
-        lines.append(f"| Sada {number} | " + " | ".join(cells) + f" | {'neuvedeno' if number == 1 else '179/270'} |")
+        lines.append(f"| Set {number} | " + " | ".join(cells) + f" | {'not given' if number == 1 else '179/270'} |")
     return lines + [""]
 
 
@@ -135,30 +135,31 @@ def percent(rows, d):
 
 
 def conclusion(deep1, set2):
-    return ["### Závěr", "",
-            "**macOS verze dekóduje stejně dobře jako původní windowsová.** U všech hodnot, které autor zveřejnil, vychází",
-            "počet správně přečtených značek a čísel spojení shodně: u dekodérů A a B nahrávku po nahrávce, u dekodéru C",
-            "a kombinace „A nebo B“ v součtu. Přenos na Apple Silicon tedy kvalitu dekódování nezhoršil.", "",
-            f"- **Nejlepší je C (DeepRTTY):** {percent(deep1, 'c')} % značek v sadě 1 a {percent(set2, 'c')} % "
-            "na slabých signálech v sadě 2.",
-            f"- **A a B** čtou v sadě 1 {percent(deep1, 'a')} % a {percent(deep1, 'b')} % značek (stejných nahrávek jako C), "
-            f"v sadě 2 jen {percent(set2, 'a')} % a {percent(set2, 'b')} %.",
-            "- Pro běžný provoz proto stojí za to brát text pro logger z C (výchozí nastavení). A a B jsou rychlejší",
-            "  (C má asi 1,5 s zpoždění) a jako jediné umí 50 a 75 Bd a shift 850 Hz.", "",
-            "**Meze srovnání:** autorova čísla pro A a B jsou z verze 0.4.0 a pro C z popisu novější verze; windowsový",
-            "program jsem vedle toho nespouštěl. Nahrávky jsou syntetické, na skutečném pásmu se aplikace zatím",
-            "nezkoušela. S MMTTY, GRITTY a 2Tone srovnání není, protože jejich výsledky k dispozici nejsou.", ""]
+    return ["### Conclusion", "",
+            "**The macOS version decodes as well as the original Windows one.** For every value the author published, the",
+            "number of callsigns and serial numbers copied is the same: for decoders A and B recording by recording, for",
+            "decoder C and \"A or B\" in total. Moving to Apple Silicon has not made the decoding worse.", "",
+            f"- **C (DeepRTTY) is the best:** {percent(deep1, 'c')} % of the calls in set 1 and {percent(set2, 'c')} % "
+            "of the weak signals in set 2.",
+            f"- **A and B** copy {percent(deep1, 'a')} % and {percent(deep1, 'b')} % of the calls in set 1 (the same "
+            f"recordings as C), but only {percent(set2, 'a')} % and {percent(set2, 'b')} % in set 2.",
+            "- So the logger is best fed from C (the default). A and B are quicker (C is about 1.5 s late) and the only",
+            "  ones for 50 and 75 Bd and 850 Hz shift.", "",
+            "**Limits of the comparison:** the author's figures for A and B are from version 0.4.0, for C from the",
+            "description of a later one; the Windows program was not run side by side. The recordings are synthetic and",
+            "the application has not been tried on the air yet. There is no comparison with MMTTY, GRITTY and 2Tone,",
+            "as their results are not available.", ""]
 
 
 def comma(x):
-    return f"{x:.1f}".replace(".", ",")
+    return f"{x:.1f}"
 
 
 def condition(m):
     parts = [f"{int(m['snr_db_3khz']):+d} dB"]
     if m["fading"] != "none":
         delay, doppler = [x.strip() for x in m["fading"].split("/")]
-        parts.append(f"únik {delay} / {doppler}")
+        parts.append(f"fading {delay} / {doppler}")
     if m["qrm"] != "none":
         parts.append("QRM " + m["qrm"].replace("rtty", "RTTY").replace("cw", "CW"))
     if float(m["baud"]) != 45.45:
@@ -167,16 +168,16 @@ def condition(m):
     if shift != 170:
         parts.append(f"shift {shift:g} Hz")
     if m["polarity"] != "normal":
-        parts.append("obrácená polarita")
+        parts.append("reversed polarity")
     if float(m["offset_hz"]):
-        parts.append(f"rozladění {float(m['offset_hz']):+g} Hz")
+        parts.append(f"off tune {float(m['offset_hz']):+g} Hz")
     if float(m["drift_hz"]):
         parts.append(f"drift {float(m['drift_hz']):g} Hz")
     return ", ".join(parts)
 
 
 def detail(rows):
-    lines = ["| Nahrávka | Podmínky | A | B | C |", "|---|---|---|---|---|"]
+    lines = ["| Recording | Conditions | A | B | C |", "|---|---|---|---|---|"]
     for base, m, res in rows:
         cells = []
         for d, _ in DECODERS:
@@ -191,38 +192,38 @@ def main():
     out = sys.argv[1]
     set1, set2 = load(out, "set1"), load(out, "set2")
     deep1 = [r for r in set1 if r[2]["c"]]
-    md = ["# Testovací nahrávky RTTY", "",
-          "Dvě sady syntetických nahrávek s referenčním textem:", "",
-          "- `set1/`: 22 nahrávek, šum, únik CCIR, flutter, QRM, jiné rychlosti a shift.",
-          "- `set2/`: 27 nahrávek, těžší podmínky (slabší signály, kombinace úniku a QRM).", "",
-          "Popis jednotlivých nahrávek je v `CTIMNE.md` v každé složce, parametry v `manifest.csv`.",
-          "Generátor sad: `tools/gen_testset.py`.", "",
-          f"## Výsledky macOS aplikace ({datetime.date.today().isoformat()})", "",
-          "- **Značky** a **čísla spojení:** kolik jich z referenčního textu dekodér přečetl bez jediné chyby.",
-          "- **CER:** chybovost znaků, tedy editační vzdálenost od reference dělená její délkou (průměr přes nahrávky).",
-          "  Nižší je lepší.",
-          "- Mark, space, rychlost a polarita jsou nastavené podle `manifest.csv`, AFC zapnuté, squelch SQ vypnutý.",
-          "- C (DeepRTTY) umí jen 45,45 Bd / 170 Hz, ostatní nahrávky proto u něj chybí.", "",
+    md = ["# RTTY test recordings", "",
+          "Two sets of synthetic recordings with a reference text:", "",
+          "- `set1/`: 22 recordings, noise, CCIR fading, flutter, QRM, other speeds and shifts.",
+          "- `set2/`: 27 recordings, harder conditions (weaker signals, fading combined with QRM).", "",
+          "Each recording is described in `NOTES.md` of its folder, the parameters are in `manifest.csv`.",
+          "Generator of the sets: `tools/gen_testset.py`.", "",
+          f"## Results of the macOS application ({datetime.date.today().isoformat()})", "",
+          "- **Callsigns** and **serial numbers:** how many of the reference text the decoder copied without any error.",
+          "- **CER:** character error rate, the edit distance from the reference divided by its length (mean over the",
+          "  recordings). Lower is better.",
+          "- Mark, space, speed and polarity set as in `manifest.csv`, AFC on, squelch SQ off.",
+          "- C (DeepRTTY) does 45.45 Bd / 170 Hz only, so the other recordings are missing for it.", "",
           "@@CONCLUSION@@",
-          "### Souhrn", ""]
-    md += summary("Sada 1, všech 22 nahrávek", set1, DECODERS[:2])
-    md += summary(f"Sada 1, {len(deep1)} nahrávek 45,45 Bd / 170 Hz (srovnání všech tří)", deep1, DECODERS)
-    md += summary("Sada 2, všech 27 nahrávek (slabé signály, −6 až −10 dB)", set2, DECODERS)
+          "### Summary", ""]
+    md += summary("Set 1, all 22 recordings", set1, DECODERS[:2])
+    md += summary(f"Set 1, the {len(deep1)} recordings at 45.45 Bd / 170 Hz (all three compared)", deep1, DECODERS)
+    md += summary("Set 2, all 27 recordings (weak signals, −6 to −10 dB)", set2, DECODERS)
     md += comparison(out, [("set1", set1), ("set2", set2)])
-    md += ["## Značky s návrhy ze seznamu", "",
-           "Dekodéry A a B ukazují za slovem modrý návrh `(CALL)` ze seznamu značek. Tady se počítá i značka,",
-           "která je správně jen v návrhu. Seznam je `TEST.SCP` dané sady, který hledané značky obsahuje,",
-           "takže je to horní odhad proti skutečnému MASTER.SCP.", "",
-           "| Sada | A bez návrhů | A s návrhy | B bez návrhů | B s návrhy |", "|---|---|---|---|---|"]
+    md += ["## Callsigns with the suggestions from a list", "",
+           "Decoders A and B show a blue suggestion `(CALL)` from a callsign list behind a word. Here a call that is",
+           "right only in the suggestion counts too. The list is the set's `TEST.SCP`, which holds the calls sought,",
+           "so this is an upper estimate compared with the real MASTER.SCP.", "",
+           "| Set | A without | A with suggestions | B without | B with suggestions |", "|---|---|---|---|---|"]
     for label, rows in (("1", set1), ("2", set2)):
         md.append(f"| {label} | " + " | ".join(ratio(total(rows, d)[0]) for d in ("a", "as", "b", "bs")) + " |")
-    md += ["", "## Sada 1 po nahrávkách", "", "V buňce: **značky · čísla · CER**.", ""]
+    md += ["", "## Set 1 per recording", "", "In a cell: **callsigns · serial numbers · CER**.", ""]
     md += detail(set1)
-    md += ["## Sada 2 po nahrávkách", "", "V buňce: **značky · čísla · CER**.", ""]
+    md += ["## Set 2 per recording", "", "In a cell: **callsigns · serial numbers · CER**.", ""]
     md += detail(set2)
-    md += ["## Jak měření zopakovat", "", "```sh",
+    md += ["## Measuring again", "", "```sh",
            "IONOTTY_BENCH=/tmp/bench swift test -c release --filter benchmarkTestSets",
-           "python3 tools/bench.py /tmp/bench     # přepíše tento soubor", "```", ""]
+           "python3 tools/bench.py /tmp/bench     # rewrites this file", "```", ""]
     at = md.index("@@CONCLUSION@@")
     md[at:at + 1] = conclusion(deep1, set2)
     with open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8") as f:

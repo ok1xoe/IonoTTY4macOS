@@ -1,123 +1,124 @@
-# IonoTTY pro macOS
+# IonoTTY for macOS
 
-Nativní macOS aplikace pro příjem a vysílání RTTY. Poslouchá zvukovou kartu rádia, dekóduje signál **třemi
-dekodéry najednou** a vysílá AFSK. Hodí se do závodů i na běžný provoz.
+A native macOS application for receiving and transmitting RTTY. It listens to the radio's sound card, decodes the
+signal with **three decoders at once** (one of them a neural network) and transmits AFSK. Made for contests and for
+everyday operating.
 
-*A native macOS (SwiftUI) port of [ok2zaw/IonoTTY](https://github.com/ok2zaw/IonoTTY), an RTTY receiver and
-transmitter with three decoders, one of them a neural network. The user interface is in Czech.*
+It is a macOS port of [ok2zaw/IonoTTY](https://github.com/ok2zaw/IonoTTY). The user interface of the application is
+currently in Czech.
 
-**Stažení:** [Releases](https://github.com/ok1xoe/IonoTTY4macOS/releases) (macOS 14 nebo novější). Zatím tam
-žádné podepsané vydání není; aplikaci si můžete [sestavit](#sestavení).
+**Download:** [Releases](https://github.com/ok1xoe/IonoTTY4macOS/releases) (macOS 14 or newer, Apple Silicon and
+Intel). The first signed release is still in the build queue; until it is there you can [build it yourself](#building).
 
-<img src="screenshots/compact.png" alt="Kompaktní okno: spektrum s vodopádem, XY scope a tři dekodéry pod sebou" width="470">
+<img src="screenshots/compact.png" alt="Compact window: spectrum with waterfall, XY scope and the three decoders stacked" width="470">
 
-## Z čeho vychází
+## Where it comes from
 
-- **[IonoTTY](https://github.com/ok2zaw/IonoTTY)** (Jan OK2ZAW): program pro Windows s rozhraním MMTTY. Odtud
-  pochází jádro v jazyce C, řetězec zpracování signálu i podoba okna.
-- **[IonoSpotter](https://github.com/ok1hra/ionospotter)** (Dan OK1HRA): dekodéry.
-- **DeepRTTY** (e04): neuronová síť dekodéru C.
+- **[IonoTTY](https://github.com/ok2zaw/IonoTTY)** by Jan OK2ZAW: a Windows program with an MMTTY interface. The C
+  core, the signal processing chain and the look of the window come from it.
+- **[IonoSpotter](https://github.com/ok1hra/ionospotter)** by Dan OK1HRA: the decoders.
+- **DeepRTTY** by e04: the neural network of decoder C.
 
-Jádro (`core/`, `third_party/drtty/`) je převzaté, okna, zvuk, PTT a vysílání do zvukové karty jsou nově napsané
-pro macOS. Verze pro Windows v tomto repozitáři není, najdete ji v původním projektu.
+The core (`core/`, `third_party/drtty/`) is taken over; the windows, audio, PTT and sound card transmit are written
+anew for macOS. The Windows version is not part of this repository, you find it in the original project.
 
-## Snímky
+## Screenshots
 
-**Rozdělená okna** (⌘D): dekodéry a vedle nich spektrum s vodopádem a XY scope.
+**Separate windows** (⌘D): the decoders and, next to them, the spectrum with waterfall and the XY scope.
 
-![Okno s dekodéry a vedle něj samostatné okno se spektrem a XY scope](screenshots/detached.png)
+![The decoder window and next to it the window with spectrum and XY scope](screenshots/detached.png)
 
-**Široké okno** s ovládací a vysílací lištou, dekodéry vedle sebe:
+**Wide window** with the control and transmit bars, decoders side by side:
 
-![Široké okno s lištami](screenshots/wide.png)
+![Wide window with both bars](screenshots/wide.png)
 
-**Nastavení** zpráv na klávesách F1–F8:
+**Settings** of the messages on F1–F8:
 
-<img src="screenshots/settings.png" alt="Nastavení zpráv F1 až F8" width="460">
+<img src="screenshots/settings.png" alt="Settings of the F1 to F8 messages" width="460">
 
-## Co umí
+## Features
 
 | | |
 |---|---|
-| **Příjem** | tři dekodéry najednou: **A** (ML, silný v šumu a QRM), **B** (ATC + Bayes, silný při flutteru), **C** (DeepRTTY, nejlepší na slabých signálech, jen 45,45 Bd / 170 Hz) |
-| **Text** | barva znaků podle jistoty dekodéru, modrý návrh značky `(CALL)`, dvojklik vybere značku |
-| **Ladění** | spektrum s vodopádem, XY scope, klik do spektra, AFC, Rev, UOS, squelch, 45,45–100 Bd, shift 170–850 Hz |
-| **Vysílání** | AFSK do zvukové karty, psaní z klávesnice, zprávy F1–F8, pojistka 180 s |
-| **PTT** | CAT (`rigctld`), RTS/DTR na sériovém portu, VOX |
-| **Značky** | MASTER.SCP, cty.dat, uživatelé LoTW, call history N1MM |
-| **Logger** | dekódovaný text přes UDP ([protokol](apple/PROTOCOL-UDP.md)) |
+| **Receive** | three decoders at once: **A** (ML, strong in noise and QRM), **B** (ATC + Bayes, strong in flutter), **C** (DeepRTTY, best on weak signals, 45.45 Bd / 170 Hz only) |
+| **Text** | character colour shows the decoder's confidence, a blue `(CALL)` suggests a callsign, double-click picks a call |
+| **Tuning** | spectrum with waterfall, XY scope, click to tune, AFC, Rev, UOS, squelch, 45.45–100 Bd, shift 170–850 Hz |
+| **Transmit** | AFSK to a sound card, typing from the keyboard, messages on F1–F8, 180 s safety limit |
+| **PTT** | CAT (`rigctld`), RTS/DTR of a serial port, VOX |
+| **Callsigns** | MASTER.SCP, cty.dat, LoTW users, N1MM call history |
+| **Logger** | decoded text over UDP ([protocol](apple/PROTOCOL-UDP.md)) |
 
-## Jak dobře dekóduje
+## How well it decodes
 
-Značky přečtené bez chyby na testovacích nahrávkách:
+Callsigns copied without an error on the test recordings:
 
-| Sada | A | B | C |
+| Set | A | B | C |
 |---|---|---|---|
-| 1 (19 nahrávek 45,45 Bd / 170 Hz) | 87 % | 79 % | **99 %** |
-| 2 (slabé signály, −6 až −10 dB) | 24 % | 24 % | **66 %** |
+| 1 (19 recordings at 45.45 Bd / 170 Hz) | 87 % | 79 % | **99 %** |
+| 2 (27 recordings, weak signals, −6 to −10 dB) | 24 % | 24 % | **66 %** |
 
-Počty vycházejí shodně s výsledky, které autor zveřejnil pro windowsovou verzi. Závěr, srovnání a tabulky po
-nahrávkách jsou ve [WAV-test/README.md](WAV-test/README.md).
+The counts are the same as the author published for the Windows version. The conclusion, the comparison and the
+tables per recording are in [WAV-test/README.md](WAV-test/README.md).
 
-## Co zatím chybí
+## Not there yet
 
-TCI, FSK přes EasyFSK/TinyFSK, ikona, okno v MacContestLogger a aplikace pro iPad. Aplikace zatím **nebyla
-vyzkoušená v provozu na rádiu**, jen na nahrávkách a virtuálním zvukovém zařízení.
+TCI, FSK through EasyFSK/TinyFSK, an application icon, a window in MacContestLogger and an iPad application. The
+application has **not been tried on the air yet**, only on recordings and a virtual audio device.
 
-## První nastavení (⌘,)
+## First setup (⌘,)
 
-1. **Zvuk a PTT:** vstup i výstup nastavte na zvukovou kartu rádia (např. „USB AUDIO CODEC“).
-2. **PTT:** `CAT (rigctld)`, sériová linka RTS/DTR, nebo VOX. Pro CAT musí běžet `rigctld` (výchozí port 4532).
-3. **Zprávy:** vyplňte svou značku (`{MYCALL}`).
-4. Hlavní okno: tlačítkem **Stáhnout** si vezměte MASTER.SCP a cty.dat.
+1. **Audio and PTT:** set both input and output to the radio's sound card (for example "USB AUDIO CODEC").
+2. **PTT:** CAT (`rigctld`), RTS or DTR of a serial port, or VOX. CAT needs a running `rigctld` (port 4532 by default).
+3. **Messages:** fill in your callsign (`{MYCALL}`).
+4. In the main window, use the download button in the yellow bar to get MASTER.SCP and cty.dat.
 
-Úroveň vysílání nastavte tak, aby rádio neukazovalo ALC.
+Set the transmit level so that the radio shows no ALC.
 
-## Ovládání
+## Keys
 
-- F1–F8 zprávy (na klávesnici MacBooku s `fn`), ⌘T TX/RX, Esc okamžité přerušení.
-- ⌘1 ovládací lišta, ⌘2 vysílací lišta, ⌘3 spektrum.
-- ⌘D (nebo tlačítko v rohu spektra) odepne spektrum s XY scope do samostatného okna.
-- Kliknutí do spektra naladí pár mark/space, dvojklik na značku ji vloží do pole CALL a pošle loggeru.
-- Logger dostává text přes UDP `127.0.0.1:52060`.
+- F1–F8 messages (with `fn` on a MacBook keyboard), ⌘T TX/RX, Esc stops transmitting at once.
+- ⌘1 control bar, ⌘2 transmit bar, ⌘3 spectrum.
+- ⌘D (or the button in the corner of the spectrum) detaches the spectrum and XY scope into their own window.
+- Click in the spectrum to tune the mark/space pair; double-click a callsign to put it into the CALL field and send
+  it to the logger.
+- The logger gets the text over UDP `127.0.0.1:52060`.
 
-Pojistka: vysílání se samo ukončí po 180 s. Když aplikace spadne při PTT přes `rigctld`, zůstane rádio
-zaklíčované, dokud `rigctld` nedostane `T 0`.
+Transmission ends by itself after 180 s. If the application crashes while keying through `rigctld`, the radio stays
+keyed until `rigctld` gets `T 0`.
 
-## Sestavení
+## Building
 
-Potřebuje Xcode 16 nebo novější.
+Needs Xcode 16 or newer.
 
 ```sh
 apple/bundle.sh                     # build/IonoTTY.app
-apple/bundle.sh --universal --dmg   # build/IonoTTY-<verze>-macos.dmg
-swift test                          # testy aplikace
-cmake -S . -B build/c && cmake --build build/c && ctest --test-dir build/c   # testy C jádra
+apple/bundle.sh --universal --dmg   # build/IonoTTY-<version>-macos.dmg
+swift test                          # tests of the application
+cmake -S . -B build/c && cmake --build build/c && ctest --test-dir build/c   # tests of the C core
 ```
 
-S ad-hoc podpisem se macOS po každém novém sestavení znovu zeptá na mikrofon;
-`SIGN_IDENTITY="Apple Development: …" apple/bundle.sh` tomu zabrání. Bez rádia:
-`build/IonoTTY.app/Contents/MacOS/IonoTTY --wav WAV-test/set1/05_awgn_0dB.wav`, nebo ⌘O v aplikaci.
+With an ad-hoc signature macOS asks for the microphone again after every new build;
+`SIGN_IDENTITY="Apple Development: …" apple/bundle.sh` avoids that. Without a radio:
+`build/IonoTTY.app/Contents/MacOS/IonoTTY --wav WAV-test/set1/05_awgn_0dB.wav`, or ⌘O in the application.
 
-Vydání ke stažení: tag `mac-vX.Y.Z` spustí `.github/workflows/macos-release.yml`, který DMG podepíše
-(Developer ID), notarizuje a vystaví jako GitHub Release. Potřebuje v repozitáři tajné proměnné
-`MACOS_CERT_P12_BASE64`, `MACOS_CERT_PASSWORD`, `APPLE_TEAM_ID`, `NOTARY_KEY_P8_BASE64`, `NOTARY_KEY_ID`
-a `NOTARY_ISSUER_ID`.
+Releases: a tag `mac-vX.Y.Z` runs `.github/workflows/macos-release.yml`, which signs the DMG with a Developer ID,
+notarizes it and publishes it as a GitHub release. The repository needs the secrets `MACOS_CERT_P12_BASE64`,
+`MACOS_CERT_PASSWORD`, `APPLE_TEAM_ID`, `NOTARY_KEY_P8_BASE64`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`.
 
-## Struktura
+## Layout
 
-- `core/`: dekodéry, spektrum, databáze značek, vysílač (C, bez závislostí)
-- `third_party/drtty/`: DeepRTTY z IonoSpotteru
-- `apple/Sources/IonoTTYKit`: engine, zvuk, PTT, UDP; sestaví se i pro iOS
-- `apple/Sources/IonoTTYApp`: okna aplikace
-- `tests/`, `tools/`, `WAV-test/`: testy, pomocné nástroje a zkušební nahrávky
-- `screenshots/`: snímky do tohoto README
+- `core/`: decoders, spectrum, callsign databases, transmitter (C, no dependencies)
+- `third_party/drtty/`: DeepRTTY from IonoSpotter
+- `apple/Sources/IonoTTYKit`: engine, audio, PTT, UDP; builds for iOS too
+- `apple/Sources/IonoTTYApp`: the application's windows
+- `tests/`, `tools/`, `WAV-test/`: tests, tools and test recordings
+- `screenshots/`: pictures of this README
 
-Komentáře v kódu, které odkazují na `win/…`, míří do
-[původního repozitáře](https://github.com/ok2zaw/IonoTTY).
+Comments in the code that refer to `win/…` point into the
+[original repository](https://github.com/ok2zaw/IonoTTY).
 
 ## Licence
 
-GPL-3.0-or-later (`LICENSE`). IonoTTY: Jan OK2ZAW. Dekodéry pocházejí z projektu
-[IonoSpotter](https://github.com/ok1hra/ionospotter) (Dan OK1HRA, GPL-3.0). Váhy sítě `deeprtty.bin` vytvořil e04
-(licence MIT, `third_party/drtty/deeprtty.NOTICE`).
+GPL-3.0-or-later (`LICENSE`). IonoTTY: Jan OK2ZAW. The decoders come from
+[IonoSpotter](https://github.com/ok1hra/ionospotter) (Dan OK1HRA, GPL-3.0). The weights `deeprtty.bin` are by e04
+(MIT licence, `third_party/drtty/deeprtty.NOTICE`).

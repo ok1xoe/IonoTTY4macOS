@@ -14,8 +14,8 @@
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>IonoTTY dekóduje RTTY ze zvukového vstupu (zvukové karty rádia).</string>
+  <string>IonoTTY decodes RTTY from the audio input (the radio's sound card).</string>
   <key>NSHumanReadableCopyright</key>
-  <string>GPL-3.0-or-later. Dekodéry: IonoTTY (OK2ZAW), IonoSpotter (OK1HRA), DeepRTTY (e04).</string>
+  <string>GPL-3.0-or-later. Decoders: IonoTTY (OK2ZAW), IonoSpotter (OK1HRA), DeepRTTY (e04).</string>
 </dict>
 </plist>

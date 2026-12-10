@@ -49,7 +49,7 @@ private func words(of file: String) throws -> [String] {
         let expected = try words(of: "WAV-test/set1/01_clean_45-170.txt")
         for (index, decoded) in text.enumerated() {
             let found = expected.filter { decoded.contains($0) }.count
-            #expect(found * 10 >= expected.count * 9, "dekodér \(index): \(found)/\(expected.count) \(decoded)")
+            #expect(found * 10 >= expected.count * 9, "decoder \(index): \(found)/\(expected.count) \(decoded)")
         }
     }
 
