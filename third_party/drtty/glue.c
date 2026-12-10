@@ -144,7 +144,10 @@ gchar *g_compute_checksum_for_data(GChecksumType t, const guint8 *data, gsize le
   return s;
 }
 
-/* ---- the weights, built in (the blob beside this file) ---- */
+/* ---- the weights, built in (the blob beside this file) ----
+ * Without DRTTY_BLOB_PATH (the Apple builds) the application loads
+ * deeprtty.bin itself and hands it over before the first use. */
+#ifdef DRTTY_BLOB_PATH
 #define STR2(x) #x
 #define STR(x) STR2(x)
 __asm__(
@@ -163,12 +166,23 @@ __asm__(
   ".text\n");
 extern const guint8 drtty_blob[], drtty_blob_end[];
 
+#else
+static const guint8 *blob_ptr;
+static gsize blob_len;
+void ionotty_drtty_set_weights(const void *p, size_t n) { blob_ptr = p; blob_len = n; }
+#endif
+
 GResource *skim_drtty_weights_get_resource(void) { return NULL; }
 static GBytes the_bytes;
 GBytes *g_resource_lookup_data(GResource *r, const char *path, int flags, GError **error) {
   (void)r; (void)path; (void)flags; (void)error;
+#ifdef DRTTY_BLOB_PATH
   the_bytes.data = drtty_blob;
   the_bytes.len = (gsize)(drtty_blob_end - drtty_blob);
+#else
+  the_bytes.data = blob_ptr;
+  the_bytes.len = blob_len;
+#endif
   return &the_bytes;
 }
 const void *g_bytes_get_data(GBytes *b, gsize *len) { if (len) *len = b->len; return b->data; }
@@ -191,9 +205,13 @@ gboolean skim_dcw4_isa_from_name(const char *name, SkimDcw4Isa *isa) {
 }
 guint skim_dcw4_isas_available(SkimDcw4Isa out[3]) {
   guint n = 0;
+#if defined(__x86_64__) || defined(__i386__)
+#ifndef __APPLE__          /* the Apple builds have no per-file -mavx2     */
   __builtin_cpu_init();
   if (__builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma")) out[n++] = SKIM_DCW4_ISA_AVX2;
+#endif
   out[n++] = SKIM_DCW4_ISA_SSE;
+#endif
   out[n++] = SKIM_DCW4_ISA_GENERIC;
   return n;
 }
