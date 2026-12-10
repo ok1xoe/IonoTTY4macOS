@@ -21,6 +21,8 @@ struct AppSettings: Codable, Equatable {
     var showB = true
     var showSpectrum = true
     /// The compact window of the original: the two bars are off until asked for.
+    /// Spectrum and XY scope in a window of their own.
+    var detachedSpectrum = false
     var showControls = false
     var showTransmit = false
     var waterfall = true

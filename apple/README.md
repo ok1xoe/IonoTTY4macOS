@@ -27,6 +27,7 @@ Bez rádia: `build/IonoTTY.app/Contents/MacOS/IonoTTY --wav WAV-test/set1/05_awg
 ## Ovládání
 
 - F1–F8 zprávy (na klávesnici MacBooku s `fn`), ⌘T TX/RX, Esc okamžité přerušení.
+- ⌘D (nebo tlačítko v rohu spektra) odepne spektrum s XY scope do samostatného okna.
 - Kliknutí do spektra naladí pár mark/space, dvojklik na značku ji vloží do pole CALL a pošle loggeru.
 - Logger dostává text přes UDP `127.0.0.1:52060` protokolem z [DXlog/docs/PROTOCOL.md](../DXlog/docs/PROTOCOL.md).
 

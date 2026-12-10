@@ -6,6 +6,13 @@ import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var model: AppModel?
+    /// Quitting closes the windows too; that must not count as the operator closing one.
+    @MainActor private(set) static var terminating = false
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        Self.terminating = true
+        return .terminateNow
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // `swift run` has no bundle: still a normal application with a window and a menu.
@@ -27,8 +34,22 @@ struct IonoTTYApp: App {
     @State private var model = AppModel()
     @State private var choosingFile = false
 
+    #if os(macOS)
+    private var tuningScene: some Scene {
+        Window("IonoTTY – spektrum", id: TuningWindow.id) {
+            TuningWindow(model: model)
+        }
+        .defaultSize(width: 560, height: 260)
+        // Opened and closed by the setting only, not from the Window menu.
+        .commandsRemoved()
+    }
+    #endif
+
     private var content: some View {
         MainView(model: model)
+            #if os(macOS)
+            .modifier(TuningWindowSwitch(model: model))
+            #endif
             .onAppear {
                 #if os(macOS)
                 delegate.model = model
@@ -61,6 +82,9 @@ struct IonoTTYApp: App {
                 Toggle("Ovládací lišta", isOn: $model.settings.showControls).keyboardShortcut("1")
                 Toggle("Vysílací lišta", isOn: $model.settings.showTransmit).keyboardShortcut("2")
                 Toggle("Spektrum a XY scope", isOn: $model.settings.showSpectrum).keyboardShortcut("3")
+                Toggle("Spektrum v samostatném okně", isOn: $model.settings.detachedSpectrum)
+                    .keyboardShortcut("d")
+                    .disabled(!model.settings.showSpectrum)
                 Toggle("Vodopád", isOn: $model.settings.waterfall)
                 Toggle("Automatické měřítko", isOn: $model.settings.autoScale)
                 Picker("Rozsah spektra", selection: $model.settings.span) {
@@ -104,6 +128,7 @@ struct IonoTTYApp: App {
             }
         }
         #if os(macOS)
+        tuningScene
         Settings {
             SettingsView(model: model)
         }

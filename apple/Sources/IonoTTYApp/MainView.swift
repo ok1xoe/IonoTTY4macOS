@@ -15,15 +15,9 @@ struct MainView: View {
             if model.transmitting { transmitBanner }
             if !model.missingDatabases.isEmpty { databaseBanner }
             if model.settings.showControls { ControlsBar(model: model) }
-            if model.settings.showSpectrum {
-                GeometryReader { geometry in
-                    HStack(spacing: 4) {
-                        SpectrumView(model: model)
-                        XYScopeView(points: model.xy)
-                            .frame(width: min(geometry.size.height, geometry.size.width * 0.35))
-                    }
-                }
-                .frame(minHeight: 80, idealHeight: 210, maxHeight: 210)
+            if model.settings.showSpectrum, !model.settings.detachedSpectrum {
+                TuningView(model: model)
+                    .frame(minHeight: 80, idealHeight: 210, maxHeight: 210)
             }
             panes
             if model.settings.showTransmit { TransmitBar(model: model) }
@@ -83,6 +77,38 @@ struct MainView: View {
             }
         }
         .frame(maxHeight: .infinity)
+    }
+}
+
+/// Spectrum with waterfall and the XY scope, in the main window or in their own.
+struct TuningView: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 4) {
+                SpectrumView(model: model)
+                    .overlay(alignment: .topLeading) { detachButton }
+                XYScopeView(points: model.xy)
+                    .frame(width: min(geometry.size.height, geometry.size.width * 0.35))
+            }
+        }
+    }
+
+    private var detachButton: some View {
+        let detached = model.settings.detachedSpectrum
+        return Button {
+            model.settings.detachedSpectrum.toggle()
+        } label: {
+            Image(systemName: detached ? "pip.enter" : "pip.exit")
+                .font(.system(size: 11))
+                .padding(3)
+                .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 3))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white.opacity(0.8))
+        .padding(3)
+        .help(detached ? "Připnout zpět k dekodérům (⌘D)" : "Odepnout do samostatného okna (⌘D)")
     }
 }
 
