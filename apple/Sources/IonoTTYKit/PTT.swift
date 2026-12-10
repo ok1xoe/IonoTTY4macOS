@@ -39,7 +39,7 @@ public enum PTT {
             #if os(macOS)
             return try SerialPTT(path: config.serialPort, rts: config.method == .serialRTS)
             #else
-            throw PTTError(message: "Sériový port tato platforma nemá")
+            throw PTTError(message: "This platform has no serial port")
             #endif
         case .rigctld:
             return try RigctldPTT(host: config.rigctldHost, port: config.rigctldPort)

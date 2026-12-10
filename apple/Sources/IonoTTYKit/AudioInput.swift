@@ -10,8 +10,8 @@ public enum InputChannel: Int, CaseIterable, Sendable, Codable {
     public var title: String {
         switch self {
         case .both: "L + R"
-        case .left: "levý"
-        case .right: "pravý"
+        case .left: "Left"
+        case .right: "Right"
         }
     }
 }
@@ -82,7 +82,7 @@ public final class AudioInput: @unchecked Sendable {
         self.onSamples = onSamples
         let named = device.isEmpty ? AudioDevices.defaultInput() : AudioDevices.id(named: device, input: true)
         guard let id = named else {
-            throw AudioError(message: device.isEmpty ? "Žádný zvukový vstup" : "Vstup „\(device)“ není připojený")
+            throw AudioError(message: device.isEmpty ? "No audio input" : "Input “\(device)” is not connected")
         }
         var description = AudioComponentDescription(componentType: kAudioUnitType_Output,
                                                     componentSubType: kAudioUnitSubType_HALOutput,
@@ -91,18 +91,18 @@ public final class AudioInput: @unchecked Sendable {
         var created: AudioUnit?
         guard let component = AudioComponentFindNext(nil, &description),
               AudioComponentInstanceNew(component, &created) == noErr, let unit = created else {
-            throw AudioError(message: "Nelze otevřít zvukový vstup")
+            throw AudioError(message: "Cannot open the audio input")
         }
         self.unit = unit
         func check(_ status: OSStatus, _ what: String) throws {
-            guard status == noErr else { throw AudioError(message: "Zvukový vstup: \(what) (\(status))") }
+            guard status == noErr else { throw AudioError(message: "Audio input: \(what) (\(status))") }
         }
         func set<T>(_ property: AudioUnitPropertyID, _ scope: AudioUnitScope, _ bus: AudioUnitElement,
                     _ value: T) throws {
             let status = withUnsafeBytes(of: value) {
                 AudioUnitSetProperty(unit, property, scope, bus, $0.baseAddress, UInt32($0.count))
             }
-            try check(status, "nastavení \(property)")
+            try check(status, "setting \(property)")
         }
         try set(kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, UInt32(1))
         try set(kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, UInt32(0))
@@ -110,11 +110,11 @@ public final class AudioInput: @unchecked Sendable {
         var hardware = AudioStreamBasicDescription()
         var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         try check(AudioUnitGetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 1,
-                                       &hardware, &size), "formát zařízení")
+                                       &hardware, &size), "device format")
         guard hardware.mSampleRate > 0,
               let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: hardware.mSampleRate,
                                          channels: min(2, max(1, hardware.mChannelsPerFrame)), interleaved: false) else {
-            throw AudioError(message: "Zvukový vstup bez formátu")
+            throw AudioError(message: "The audio input has no format")
         }
         self.format = format
         try set(kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, format.streamDescription.pointee)
@@ -122,8 +122,8 @@ public final class AudioInput: @unchecked Sendable {
             Unmanaged<AudioInput>.fromOpaque(refCon).takeUnretainedValue().render(flags, time, bus, frames)
         }, inputProcRefCon: Unmanaged.passUnretained(self).toOpaque())
         try set(kAudioOutputUnitProperty_SetInputCallback, kAudioUnitScope_Global, 0, callback)
-        try check(AudioUnitInitialize(unit), "inicializace")
-        try check(AudioOutputUnitStart(unit), "spuštění")
+        try check(AudioUnitInitialize(unit), "initialize")
+        try check(AudioOutputUnitStart(unit), "start")
     }
 
     deinit { stop() }

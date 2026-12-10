@@ -8,10 +8,10 @@ struct PaneView: View {
     private var title: String {
         guard decoder == .c else { return decoder.title }
         switch model.deepState {
-        case .unsupportedMode: return "C: DeepRTTY umí jen 45,45 Bd / 170 Hz"
-        case let .unavailable(why): return "C: DeepRTTY není k dispozici (\(why))"
-        case .off, .running: return model.settings.decoder.deepLowCPU ? "C: DeepRTTY (~4 s zpoždění)"
-                                                                      : "C: DeepRTTY (~1,5 s zpoždění)"
+        case .unsupportedMode: return "C: DeepRTTY reads 45.45 Bd / 170 Hz only"
+        case let .unavailable(why): return "C: DeepRTTY not available (\(why))"
+        case .off, .running: return model.settings.decoder.deepLowCPU ? "C: DeepRTTY (~4 s late)"
+                                                                      : "C: DeepRTTY (~1.5 s late)"
         }
     }
 
@@ -28,7 +28,7 @@ struct PaneView: View {
                 Spacer()
                 Button("A−") { resize(-1) }
                 Button("A+") { resize(1) }
-                Button("Smazat") { model.clear(decoder) }
+                Button("Clear") { model.clear(decoder) }
             }
             .controlSize(.mini)
             #if os(macOS)

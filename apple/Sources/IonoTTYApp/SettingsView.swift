@@ -8,11 +8,11 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            audio.tabItem { Label("Zvuk a PTT", systemImage: "waveform") }
-            decoders.tabItem { Label("Dekodéry", systemImage: "text.alignleft") }
-            messages.tabItem { Label("Zprávy", systemImage: "keyboard") }
+            audio.tabItem { Label("Audio & PTT", systemImage: "waveform") }
+            decoders.tabItem { Label("Decoders", systemImage: "text.alignleft") }
+            messages.tabItem { Label("Messages", systemImage: "keyboard") }
             outputs.tabItem { Label("Logger", systemImage: "network") }
-            databases.tabItem { Label("Značky", systemImage: "list.bullet") }
+            databases.tabItem { Label("Callsigns", systemImage: "list.bullet") }
         }
         .frame(width: 560, height: 460)
         .onAppear { model.refreshDevices() }
@@ -20,45 +20,45 @@ struct SettingsView: View {
 
     private func devicePicker(_ title: String, selection: Binding<String>, devices: [String]) -> some View {
         Picker(title, selection: selection) {
-            Text("Výchozí systémový").tag("")
+            Text("System default").tag("")
             ForEach(devices, id: \.self) { Text($0).tag($0) }
             if !selection.wrappedValue.isEmpty, !devices.contains(selection.wrappedValue) {
-                Text("\(selection.wrappedValue) (nepřipojeno)").tag(selection.wrappedValue)
+                Text("\(selection.wrappedValue) (not connected)").tag(selection.wrappedValue)
             }
         }
     }
 
     private var audio: some View {
         Form {
-            Section("Příjem") {
-                devicePicker("Vstup", selection: $model.settings.inputDevice, devices: model.inputDevices)
-                Picker("Kanál", selection: $model.settings.inputChannel) {
+            Section("Receive") {
+                devicePicker("Input", selection: $model.settings.inputDevice, devices: model.inputDevices)
+                Picker("Channel", selection: $model.settings.inputChannel) {
                     ForEach(InputChannel.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
-            Section("Vysílání (AFSK)") {
-                devicePicker("Výstup", selection: $model.settings.outputDevice, devices: model.outputDevices)
+            Section("Transmit (AFSK)") {
+                devicePicker("Output", selection: $model.settings.outputDevice, devices: model.outputDevices)
                 Slider(value: $model.settings.outputLevel, in: 0.01 ... 1) {
-                    Text("Úroveň \(Int(model.settings.outputLevel * 100)) %")
+                    Text("Level \(Int(model.settings.outputLevel * 100)) %")
                 }
             }
             Section("PTT") {
-                Picker("Způsob", selection: $model.settings.ptt.method) {
+                Picker("Method", selection: $model.settings.ptt.method) {
                     ForEach(PTTMethod.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 switch model.settings.ptt.method {
                 case .vox:
-                    Text("Vysílač klíčuje sám podle zvuku (VOX / DATA VOX).").foregroundStyle(.secondary)
+                    Text("The transmitter keys itself on the audio (VOX / DATA VOX).").foregroundStyle(.secondary)
                 case .serialRTS, .serialDTR:
                     devicePicker("Port", selection: $model.settings.ptt.serialPort, devices: model.serialPorts)
                 case .rigctld:
-                    TextField("Adresa", text: $model.settings.ptt.rigctldHost)
+                    TextField("Host", text: $model.settings.ptt.rigctldHost)
                     TextField("Port", value: $model.settings.ptt.rigctldPort, format: .number.grouping(.never))
                 }
-                Stepper("Prodleva po zaklíčování: \(model.settings.pttDelayMs) ms",
+                Stepper("Delay after keying: \(model.settings.pttDelayMs) ms",
                         value: $model.settings.pttDelayMs, in: 0 ... 1000, step: 50)
             }
-            Button("Obnovit seznam zařízení") { model.refreshDevices() }
+            Button("Refresh Device List") { model.refreshDevices() }
         }
         .formStyle(.grouped)
     }
@@ -68,22 +68,22 @@ struct SettingsView: View {
             TextField("Mark (Hz)", value: $model.mark, format: .number.grouping(.never))
             Toggle("Panel A: ML", isOn: $model.settings.showA)
             Toggle("Panel B: ATC + Bayes", isOn: $model.settings.showB)
-            Toggle("Dekodér C: DeepRTTY", isOn: $model.settings.decoder.deepOn)
-            Toggle("C: úsporný režim (zpoždění asi 4 s)", isOn: $model.settings.decoder.deepLowCPU)
-            Toggle("Zobrazit spektrum a XY scope", isOn: $model.settings.showSpectrum)
-            Toggle("Navrhovat značky (CALL)", isOn: $model.settings.suggest)
+            Toggle("Decoder C: DeepRTTY", isOn: $model.settings.decoder.deepOn)
+            Toggle("C: low CPU (about 4 s late)", isOn: $model.settings.decoder.deepLowCPU)
+            Toggle("Show spectrum and XY scope", isOn: $model.settings.showSpectrum)
+            Toggle("Suggest callsigns (CALL)", isOn: $model.settings.suggest)
         }
         .formStyle(.grouped)
     }
 
     private var messages: some View {
         Form {
-            TextField("Moje značka", text: $model.settings.myCall)
-            Section("Klávesy F1–F8  ·  {MYCALL}, {CALL}") {
+            TextField("My callsign", text: $model.settings.myCall)
+            Section("Keys F1–F8  ·  {MYCALL}, {CALL}") {
                 ForEach(model.settings.messages.indices, id: \.self) { i in
                     HStack {
                         Text("F\(i + 1)").frame(width: 26, alignment: .leading)
-                        TextField("Popis", text: $model.settings.messages[i].label).labelsHidden().frame(width: 90)
+                        TextField("Label", text: $model.settings.messages[i].label).labelsHidden().frame(width: 90)
                         TextField("Text", text: $model.settings.messages[i].text).labelsHidden()
                     }
                 }
@@ -94,13 +94,13 @@ struct SettingsView: View {
 
     private var outputs: some View {
         Form {
-            Section("Text pro logger (UDP, protokol okna pro DXLog)") {
-                Toggle("Posílat", isOn: $model.settings.udpOn)
-                TextField("Adresa", text: $model.settings.udpHost)
+            Section("Text to the logger (UDP, protocol of the DXLog window)") {
+                Toggle("Send", isOn: $model.settings.udpOn)
+                TextField("Host", text: $model.settings.udpHost)
                 TextField("Port", value: $model.settings.udpPort, format: .number.grouping(.never))
-                Toggle("Posílat i návrhy (CALL)", isOn: $model.settings.suggestToLogger)
+                Toggle("Send the suggestions (CALL) too", isOn: $model.settings.suggestToLogger)
             }
-            Section("Každý dekodér zvlášť") {
+            Section("Each decoder separately") {
                 ForEach(DecoderID.allCases, id: \.self) { decoder in
                     HStack {
                         Toggle(decoder.title, isOn: $model.settings.paneUDPOn[decoder.rawValue])
@@ -118,21 +118,21 @@ struct SettingsView: View {
     private var databases: some View {
         Form {
             database("MASTER.SCP", .scp, $model.settings.databases.scp)
-            database("cty.dat (kontrola prefixu)", .cty, $model.settings.databases.cty)
-            database("Uživatelé ARRL LoTW", .lotw, $model.settings.databases.lotw)
-            Stepper("LoTW: upload za posledních \(model.settings.databases.lotwDays) dní",
+            database("cty.dat (prefix check)", .cty, $model.settings.databases.cty)
+            database("ARRL LoTW users", .lotw, $model.settings.databases.lotw)
+            Stepper("LoTW: uploaded within the last \(model.settings.databases.lotwDays) days",
                     value: $model.settings.databases.lotwDays, in: 30 ... 3650, step: 30)
             Toggle("Call history (N1MM)", isOn: $model.settings.databases.history)
             HStack {
-                Text(model.settings.databases.historyPath.isEmpty ? "soubor nevybrán"
+                Text(model.settings.databases.historyPath.isEmpty ? "no file chosen"
                     : model.settings.databases.historyPath).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Button("Vybrat…") { chooseHistory() }
+                Button("Choose…") { chooseHistory() }
             }
             HStack {
                 Text(model.databaseStatus).foregroundStyle(.secondary)
                 Spacer()
-                Button(model.downloading ? "Stahuji…" : "Stáhnout / aktualizovat") { model.downloadDatabases() }
+                Button(model.downloading ? "Downloading…" : "Download / Update") { model.downloadDatabases() }
                     .disabled(model.downloading)
             }
         }
@@ -142,7 +142,7 @@ struct SettingsView: View {
     private func database(_ title: String, _ file: DatabaseFile, _ on: Binding<Bool>) -> some View {
         Toggle(isOn: on) {
             Text(title)
-            Text(file.modified.map { "staženo " + $0.formatted(date: .numeric, time: .omitted) } ?? "nestaženo")
+            Text(file.modified.map { "downloaded " + $0.formatted(.dateTime.year().month().day().locale(AppInfo.locale)) } ?? "not downloaded")
         }
     }
 

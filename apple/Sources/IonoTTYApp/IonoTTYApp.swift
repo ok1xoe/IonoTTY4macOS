@@ -37,8 +37,8 @@ struct IonoTTYApp: App {
 
     #if os(macOS)
     private var tuningScene: some Scene {
-        Window("IonoTTY – spektrum", id: TuningWindow.id) {
-            TuningWindow(model: model)
+        Window("IonoTTY – Spectrum", id: TuningWindow.id) {
+            TuningWindow(model: model).environment(\.locale, AppInfo.locale)
         }
         .defaultSize(width: 560, height: 260)
         // Opened and closed by the setting only, not from the Window menu.
@@ -48,6 +48,7 @@ struct IonoTTYApp: App {
 
     private var content: some View {
         MainView(model: model)
+            .environment(\.locale, AppInfo.locale)
             #if os(macOS)
             .modifier(TuningWindowSwitch(model: model))
             #endif
@@ -76,49 +77,49 @@ struct IonoTTYApp: App {
         mainScene
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Přehrát WAV…") { choosingFile = true }.keyboardShortcut("o")
-                Button("Zastavit přehrávání") { model.stopPlayback() }.disabled(model.playingFile == nil)
+                Button("Play WAV…") { choosingFile = true }.keyboardShortcut("o")
+                Button("Stop Playback") { model.stopPlayback() }.disabled(model.playingFile == nil)
             }
             CommandGroup(before: .toolbar) {
-                Toggle("Ovládací lišta", isOn: $model.settings.showControls).keyboardShortcut("1")
-                Toggle("Vysílací lišta", isOn: $model.settings.showTransmit).keyboardShortcut("2")
-                Toggle("Spektrum a XY scope", isOn: $model.settings.showSpectrum).keyboardShortcut("3")
-                Toggle("Spektrum v samostatném okně", isOn: $model.settings.detachedSpectrum)
+                Toggle("Control Bar", isOn: $model.settings.showControls).keyboardShortcut("1")
+                Toggle("Transmit Bar", isOn: $model.settings.showTransmit).keyboardShortcut("2")
+                Toggle("Spectrum and XY Scope", isOn: $model.settings.showSpectrum).keyboardShortcut("3")
+                Toggle("Spectrum in Separate Window", isOn: $model.settings.detachedSpectrum)
                     .keyboardShortcut("d")
                     .disabled(!model.settings.showSpectrum)
-                Toggle("Vodopád", isOn: $model.settings.waterfall)
-                Toggle("Automatické měřítko", isOn: $model.settings.autoScale)
-                Picker("Rozsah spektra", selection: $model.settings.span) {
+                Toggle("Waterfall", isOn: $model.settings.waterfall)
+                Toggle("Auto Scale", isOn: $model.settings.autoScale)
+                Picker("Spectrum Span", selection: $model.settings.span) {
                     ForEach(AppModel.spans, id: \.self) { Text($0 == 0 ? "0–3000 Hz" : "\(Int($0)) Hz").tag($0) }
                 }
                 Divider()
             }
-            CommandMenu("Dekódování") {
+            CommandMenu("Decode") {
                 Toggle("C: DeepRTTY", isOn: $model.settings.decoder.deepOn)
                 Toggle("A: ML", isOn: $model.settings.showA)
                 Toggle("B: ATC + Bayes", isOn: $model.settings.showB)
-                Toggle("C: úsporný režim", isOn: $model.settings.decoder.deepLowCPU)
+                Toggle("C: Low CPU", isOn: $model.settings.decoder.deepLowCPU)
                 Divider()
-                Picker("Text pro logger", selection: $model.settings.loggerSource) {
+                Picker("Text to Logger", selection: $model.settings.loggerSource) {
                     ForEach(LoggerSource.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
-            CommandMenu("Ladění") {
-                Picker("Rychlost (Bd)", selection: $model.settings.decoder.baud) {
-                    ForEach(AppModel.speeds, id: \.self) { Text($0.formatted()).tag($0) }
+            CommandMenu("Tuning") {
+                Picker("Speed (Bd)", selection: $model.settings.decoder.baud) {
+                    ForEach(AppModel.speeds, id: \.self) { Text(AppModel.speedTitle($0)).tag($0) }
                 }
                 Picker("Shift (Hz)", selection: $model.shift) {
                     ForEach(AppModel.shifts, id: \.self) { Text("\(Int($0))").tag($0) }
                 }
                 Divider()
                 Toggle("AFC", isOn: $model.settings.decoder.afc)
-                Toggle("Obrácená polarita (Rev)", isOn: $model.settings.decoder.reverse)
+                Toggle("Reverse (Rev)", isOn: $model.settings.decoder.reverse)
                 Toggle("UOS", isOn: $model.settings.decoder.uos)
                 Toggle("Squelch", isOn: $model.settings.squelchOn)
             }
-            CommandMenu("Vysílání") {
+            CommandMenu("Transmit") {
                 Button("TX / RX") { model.toggleTransmit() }.keyboardShortcut("t")
-                Button("Přerušit vysílání") { model.abortTransmit() }.keyboardShortcut(.escape, modifiers: [])
+                Button("Abort Transmission") { model.abortTransmit() }.keyboardShortcut(.escape, modifiers: [])
                 Divider()
                 ForEach(model.settings.messages.indices, id: \.self) { i in
                     Button("F\(i + 1)  \(model.settings.messages[i].label)") {
@@ -131,7 +132,7 @@ struct IonoTTYApp: App {
         #if os(macOS)
         tuningScene
         Settings {
-            SettingsView(model: model)
+            SettingsView(model: model).environment(\.locale, AppInfo.locale)
         }
         #endif
     }

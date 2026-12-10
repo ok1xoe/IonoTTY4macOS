@@ -12,16 +12,16 @@ public final class AudioOutput: @unchecked Sendable {
     /// must not go to the speakers instead.
     public init(device: String, pull: @escaping @Sendable (UnsafeMutableBufferPointer<Float>) -> Void) throws {
         guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Self.sampleRate, channels: 1,
-                                         interleaved: false) else { throw AudioError(message: "Formát výstupu") }
+                                         interleaved: false) else { throw AudioError(message: "Output format") }
         #if os(macOS)
         if !device.isEmpty {
             guard let id = AudioDevices.id(named: device, input: false), let unit = engine.outputNode.audioUnit else {
-                throw AudioError(message: "Výstup „\(device)“ není připojený")
+                throw AudioError(message: "Output “\(device)” is not connected")
             }
             var value = id
             let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
                                               &value, UInt32(MemoryLayout.size(ofValue: value)))
-            guard status == noErr else { throw AudioError(message: "Výstup nelze vybrat (\(status))") }
+            guard status == noErr else { throw AudioError(message: "Cannot select the output (\(status))") }
         }
         #endif
         let source = AVAudioSourceNode(format: format) { _, _, frames, list -> OSStatus in

@@ -5,7 +5,7 @@ struct MainView: View {
     @Bindable var model: AppModel
 
     private var title: String {
-        if model.transmitting { return "IonoTTY – VYSÍLÁNÍ" }
+        if model.transmitting { return "IonoTTY – TRANSMITTING" }
         if let file = model.playingFile { return "IonoTTY – \(file)" }
         return "IonoTTY"
     }
@@ -35,7 +35,7 @@ struct MainView: View {
     }
 
     private var transmitBanner: some View {
-        Text("TX  ·  Esc přeruší")
+        Text("TX  ·  Esc to abort")
             .font(.caption.bold())
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
@@ -45,10 +45,10 @@ struct MainView: View {
 
     private var databaseBanner: some View {
         HStack {
-            Text("Chybí " + model.missingDatabases.map(\.rawValue).joined(separator: ", "))
+            Text("Missing " + model.missingDatabases.map(\.rawValue).joined(separator: ", "))
                 .lineLimit(2)
             Spacer()
-            Button(model.downloading ? "Stahuji…" : "Stáhnout") { model.downloadDatabases() }
+            Button(model.downloading ? "Downloading…" : "Download") { model.downloadDatabases() }
                 .disabled(model.downloading)
         }
         .font(.caption)
@@ -108,7 +108,7 @@ struct TuningView: View {
         .buttonStyle(.plain)
         .foregroundStyle(.white.opacity(0.8))
         .padding(3)
-        .help(detached ? "Připnout zpět k dekodérům (⌘D)" : "Odepnout do samostatného okna (⌘D)")
+        .help(detached ? "Attach to the decoders again (⌘D)" : "Detach into a separate window (⌘D)")
     }
 }
 
@@ -116,8 +116,8 @@ extension PTTMethod {
     var title: String {
         switch self {
         case .vox: "VOX"
-        case .serialRTS: "sériový port RTS"
-        case .serialDTR: "sériový port DTR"
+        case .serialRTS: "Serial port RTS"
+        case .serialDTR: "Serial port DTR"
         case .rigctld: "CAT (rigctld)"
         }
     }
@@ -147,7 +147,7 @@ struct ControlsBar: View {
             }
             .frame(width: 115)
             Picker("Bd", selection: $model.settings.decoder.baud) {
-                ForEach(AppModel.speeds, id: \.self) { Text($0.formatted()).tag($0) }
+                ForEach(AppModel.speeds, id: \.self) { Text(AppModel.speedTitle($0)).tag($0) }
             }
             .frame(width: 100)
             Toggle("AFC", isOn: $model.settings.decoder.afc)
@@ -184,7 +184,7 @@ struct LevelMeter: View {
                 context.fill(Path(CGRect(x: x - 1, y: 0, width: 2, height: size.height)), with: .color(.red))
             }
         }
-        .help(clipping ? "Vstup je přebuzený" : "Úroveň signálu")
+        .help(clipping ? "The input is clipping" : "Signal level")
     }
 }
 
@@ -206,7 +206,7 @@ struct SpectrumView: View {
                 model.tune(centre: model.spectrum.viewStart
                     + tap.location.x / geometry.size.width * model.spectrum.viewWidth)
             })
-            .help("Kliknutím na signál naladíte")
+            .help("Click a signal to tune to it")
         }
     }
 
@@ -265,7 +265,7 @@ struct SpectrumView: View {
                                style: StrokeStyle(lineWidth: 1, dash: label == "S" ? [3, 3] : []))
                 context.draw(small(label, .yellow), at: CGPoint(x: x(hz) + 6, y: 7))
             }
-            context.draw(small("\(model.settings.autoScale ? "AGC " : "")\(Int(spectrum.divisionDB)) dB/díl", .gray),
+            context.draw(small("\(model.settings.autoScale ? "AGC " : "")\(Int(spectrum.divisionDB)) dB/div", .gray),
                          at: CGPoint(x: size.width - 3, y: 7), anchor: .trailing)
         }
     }
@@ -324,11 +324,11 @@ struct TransmitBar: View {
                 Button(model.transmitting ? "TX" : "RX") { model.toggleTransmit() }
                     .buttonStyle(.borderedProminent)
                     .tint(model.transmitting ? .red : .green)
-                    .help("Zapnout / vypnout vysílání (⌘T)")
+                    .help("Transmit on / off (⌘T)")
                 Button("Stop") { model.abortTransmit() }
                     .disabled(!model.transmitting)
-                    .help("Okamžitě přerušit (Esc)")
-                TextField("Text, Enter odešle", text: $model.typed)
+                    .help("Abort at once (Esc)")
+                TextField("Text to send, press Enter", text: $model.typed)
                     .focused($typing)
                     .onSubmit { model.sendTyped() }
                     .font(.system(.body, design: .monospaced))
