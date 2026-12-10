@@ -1,420 +1,77 @@
-# IonoTTY by OK2ZAW (0.10.0): RTTY for Windows with an MMTTY interface
+# IonoTTY pro macOS
 
-IonoTTY takes audio from a sound card or over TCI, decodes RTTY and passes
-the text to a logger exactly like **MMTTY in remote mode**. A logger
-(N1MM Logger+, DXLog and other programs that support MMTTY) can therefore
-start it in place of `MMTTY.EXE`, control its parameters, receive the
-decoded text and **transmit**: FSK through an EasyFSK/TinyFSK box, or AFSK
-over TCI.
+Nativní aplikace pro příjem a vysílání RTTY (SwiftUI). Vychází z programu
+[IonoTTY pro Windows](https://github.com/ok2zaw/IonoTTY), který napsal Jan OK2ZAW, a používá stejné dekodéry:
+A (ML), B (ATC + Bayes) a C (neuronová síť DeepRTTY).
 
-![IonoTTY, wide window](docs/okno-siroke.png)
+*A native macOS port of [ok2zaw/IonoTTY](https://github.com/ok2zaw/IonoTTY), an RTTY receiver and transmitter.*
 
-## macOS
+**Stažení:** [Releases](https://github.com/ok1xoe/IonoTTY4macOS/releases) (macOS 14 nebo novější).
 
-A native macOS application (SwiftUI) over the same decoders is in
-[`apple/`](apple/): receive with all three decoders, AFSK transmit through the
-sound card, PTT over CAT (rigctld), RTS/DTR or VOX. Signed releases:
-[Releases](https://github.com/ok1xoe/IonoTTY4macOS/releases). Setup and building:
-[apple/README.md](apple/README.md) (Czech).
+## Co umí
 
-## Download (Windows)
+- příjem třemi dekodéry najednou, barva znaků podle jistoty,
+- spektrum s vodopádem a XY scope, i v samostatném okně,
+- vysílání AFSK do zvukové karty, zprávy na F1–F8,
+- PTT přes CAT (`rigctld`), RTS/DTR nebo VOX,
+- návrhy volacích značek (MASTER.SCP, cty.dat, LoTW, call history N1MM),
+- dekódovaný text pro logger přes UDP ([protokol](apple/PROTOCOL-UDP.md)).
 
-**[⬇ Download folder](https://github.com/ok2zaw/IonoTTY/tree/main/download)**:
-pick the newest `ionotty-X.Y.Z-win64.zip` there (older versions stay too),
-open it and click **Download raw file** (Windows 64-bit, about 17 MB). The
-zip holds `ionotty.exe`, `decode_wav.exe`, `testhost.exe`,
-README and the user guides as PDF (Czech, English, German). Unzip it to e.g.
-`C:\IonoTTY\` and run `ionotty.exe`. For DXLog as the main decoder rename
-`ionotty.exe` to `mmtty.exe`.
+Zatím chybí TCI, FSK přes EasyFSK/TinyFSK, ikona, okno v MacContestLogger a aplikace pro iPad.
 
-## User guide
+## První nastavení (⌘,)
 
-| Language | Markdown | PDF | Web |
-|---|---|---|---|
-| English | [GUIDE.md](GUIDE.md) | [IonoTTY-guide.pdf](docs/IonoTTY-guide.pdf) | [guide.html](docs/guide.html) |
-| Čeština | [NAVOD.md](NAVOD.md) | [IonoTTY-navod.pdf](docs/IonoTTY-navod.pdf) | [navod.html](docs/navod.html) |
-| Deutsch | [ANLEITUNG.md](ANLEITUNG.md) | [IonoTTY-Anleitung.pdf](docs/IonoTTY-Anleitung.pdf) | [anleitung.html](docs/anleitung.html) |
+1. **Zvuk a PTT:** vstup i výstup nastavte na zvukovou kartu rádia (např. „USB AUDIO CODEC“).
+2. **PTT:** `CAT (rigctld)`, sériová linka RTS/DTR, nebo VOX. Pro CAT musí běžet `rigctld` (výchozí port 4532).
+3. **Zprávy:** vyplňte svou značku (`{MYCALL}`).
+4. Hlavní okno: tlačítkem **Stáhnout** si vezměte MASTER.SCP a cty.dat.
 
-**DXLog windows for IonoTTY and GRITTY, installation guide (PDF):**
-[English](DXlog/docs/INSTALL.pdf) ·
-[Čeština](DXlog/docs/INSTALL_cs.pdf) ·
-[Deutsch](DXlog/docs/INSTALL_de.pdf)
+Úroveň vysílání nastavte tak, aby rádio neukazovalo ALC.
 
-The guide covers all functions, connecting to N1MM, DXLog, TCI and EasyFSK,
-troubleshooting and examples of the protocol traffic.
+## Ovládání
 
-## Highlights
+- F1–F8 zprávy (na klávesnici MacBooku s `fn`), ⌘T TX/RX, Esc okamžité přerušení.
+- ⌘1 ovládací lišta, ⌘2 vysílací lišta, ⌘3 spektrum.
+- ⌘D (nebo tlačítko v rohu spektra) odepne spektrum s XY scope do samostatného okna.
+- Kliknutí do spektra naladí pár mark/space, dvojklik na značku ji vloží do pole CALL a pošle loggeru.
+- Logger dostává text přes UDP `127.0.0.1:52060`.
 
-- **Three decoders at once**, each in its own pane:
-  - **C: DeepRTTY**, a neural network by e04 as run in C by IonoSpotter.
-    Best on weak and disturbed signals; 45.45 Bd / 170 Hz only, text about
-    1.5 s late.
-  - **A: ML**, decides per tone by its SNR. Strong in noise, QRM and slow
-    fading.
-  - **B: ATC + Bayes**, ATC similar to MMTTY with character timing averaged
-    over all likely positions. Strong in flutter and multipath.
-- **MMTTY remote interface** for N1MM Logger+ and DXLog (text, parameters,
-  spectrum, level, PTT).
-- **Transmit**: FSK through **EasyFSK, EasyFSK PLUS and TinyFSK**, or AFSK
-  over **TCI** (ExpertSDR2/3 and others). Receive from a sound card or TCI.
-- **DXLog “Ext RTTY decoder” window** fed over UDP, with clickable callsigns
-  (see below).
-- Spectrum with waterfall, zoom FFT for narrow spans, auto AGC scale and an
-  MMTTY-style **XY tuning scope**.
-- Character colour shows decoder confidence; call suggestions shown as a
-  blue `(CALL)` from merged **callsign databases**: MASTER.SCP, ARRL LoTW
-  users, an N1MM call history file, with a **cty.dat** prefix check. Updates
-  are offered at start-up (see below).
-- Compact window that can be shrunk to 300 × 200 pixels; in a narrow window
-  the panes stack.
-- No installation: one EXE, settings in `ionotty.ini` next to it.
+Pojistka: vysílání se samo ukončí po 180 s. Když aplikace spadne při PTT přes `rigctld`, zůstane rádio
+zaklíčované, dokud `rigctld` nedostane `T 0`.
 
-<img src="docs/okno-uzke.png" alt="IonoTTY, narrow window" width="300">
+## Sestavení
 
-The decoders come from the **IonoSpotter** project by Dan OK1HRA
-([ok1hra/ionospotter](https://github.com/ok1hra/ionospotter), GPL-3.0). The
-classic decoder (`src/engine/decode_rtty.c`) keeps its algorithm and
-constants; changes are removal of the GLib and FFTW dependencies,
-adjustable speed, shift and capture width, and passing CR/LF to the logger.
+Potřebuje Xcode 16 nebo novější.
 
-## Quick start
-
-1. Unzip `ionotty-X.Y.Z-win64.zip` into its own folder, e.g. `C:\IonoTTY\`.
-2. Run `ionotty.exe` on its own to check the audio
-   (**Settings → Audio, TCI, TX…**), or let the logger start it.
-3. At the first start IonoTTY offers to download the callsign databases
-   (MASTER.SCP, cty.dat) for call suggestions; choose the sources in
-   **Settings → Callsign databases…**.
-
-For SO2R run two copies from different folders, one with the Left channel
-and one with the Right channel.
-
-## Callsign databases (0.10.0)
-
-**Settings → Callsign databases…** chooses where the blue `(CALL)`
-suggestions come from. Every source is optional; the enabled lists are
-merged into one.
-
-| Source | Use | File / URL |
-|---|---|---|
-| MASTER.SCP | calls from contest logs, last 24 months (~50,000) | `MASTER.SCP`, supercheckpartial.com |
-| cty.dat | prefix check: a word that may be a real call (shape and prefix fit) is changed less readily | `cty.dat`, www.country-files.com/cty/cty.dat |
-| LoTW users | ARRL LoTW users with an upload in the last N days (default 730); weighs less than SCP | `lotw-user-activity.csv`, lotw.arrl.org |
-| Call history | one contest's N1MM call history file (e.g. `CQWWRTTY.txt`) | chosen with Browse… |
-
-The downloaded files live next to the EXE. At start-up IonoTTY asks whether
-to download enabled files that are missing or older than 7 days (both
-adjustable). Defaults: MASTER.SCP and cty.dat on, LoTW and call history off.
-
-<img src="docs/databaze.png" alt="Callsign databases window" width="460">
-
-## Logger setup
-
-**N1MM Logger+:** in *Config > Configure Ports, Mode Control, Winkey, etc.*,
-tab *Digital Modes*, set the MMTTY path to `C:\IonoTTY\ionotty.exe`. Then
-open *Window > Digital Interface* and choose *Interface > MMTTY*.
-
-![IonoTTY as the N1MM Logger+ decoder](docs/n1mm.png)
-
-**DXLog:** rename **`ionotty.exe` to `mmtty.exe`** (otherwise DXLog will not
-use it as the main decoder), then in *Options > RTTY Configuration* choose
-MMTTY and enter the path to `mmtty.exe`. Open the decoder window from the
-*Windows* menu. Settings stay in `ionotty.ini`; the EXE name does not
-matter.
-
-![IonoTTY with DXLog, GRITTY and the Ext RTTY decoder windows](docs/dxlog.png)
-
-> [!NOTE]
-> Exact menu names differ between logger versions.
-
-## DXLog decoder windows for IonoTTY and GRITTY
-
-The [`DXlog/`](DXlog/) folder contains two DXLog.net *Custom Forms*
-(plug-in windows) that show decoded RTTY text directly in DXLog. Click a
-callsign or a number to put it into the DXLog entry line.
-
-| Window (menu **Custom**) | Source | DLL |
-|---|---|---|
-| Ext RTTY decoder (IonoTTY) | IonoTTY over UDP `127.0.0.1:52060` | `DXLogExtDecoder.dll` |
-| Ext RTTY decoder (GRITTY) | GRITTY over TCP `127.0.0.1:7500` | `DXLogExtDecoder_gritty.dll` |
-
-- **Click a callsign:** clears the entry line (Alt+W) and types the call.
-  **Click a number:** replaces the current field. **Ctrl+click** any word
-  puts it into the current field.
-- **Callsign highlighting:** blue = new, gray = already in the log,
-  orange = not in MASTER.SCP (probably a decoding error).
-- Colours, font and MASTER.SCP path in the right-click menu; settings in
-  `%APPDATA%\DXLog.net\ExtDecoder.ini` / `ExtDecoder_gritty.ini`.
-- GRITTY window: late character corrections from GRITTY are applied live,
-  uncertain characters are gray, optional raw data log for troubleshooting.
-- Both windows can be open at the same time, next to the DXLog main decoder
-  or without it.
-
-**Installation:** copy the ready-made DLL from
-[`DXlog/release/`](DXlog/release/) to `%APPDATA%\DXLog.net\CustomForms\`,
-or build it with `DXlog\IonoTTY\build.bat` / `DXlog\Gritty\build_gritty.bat`
-(.NET SDK 8).
-
-| Installation guide | Markdown | PDF |
-|---|---|---|
-| English | [INSTALL.md](DXlog/docs/INSTALL.md) | [INSTALL.pdf](DXlog/docs/INSTALL.pdf) |
-| Čeština | [INSTALL_cs.md](DXlog/docs/INSTALL_cs.md) | [INSTALL_cs.pdf](DXlog/docs/INSTALL_cs.pdf) |
-| Deutsch | [INSTALL_de.md](DXlog/docs/INSTALL_de.md) | [INSTALL_de.pdf](DXlog/docs/INSTALL_de.pdf) |
-
-Overview in
-[DXlog/README.md](DXlog/README.md), protocol in
-[DXlog/docs/PROTOCOL.md](DXlog/docs/PROTOCOL.md).
-
-In IonoTTY turn on **Settings → DXLog UDP → Send text** (IP `127.0.0.1`,
-port `52060`, stored as `dxlog_udp`, `dxlog_udp_host`, `dxlog_udp_port`).
-IonoTTY sends the same text as to the logger (according to *Logger:
-A/B/C/A+C/B+C*):
-
-- `HELLO|IonoTTY 0.9.0` at start-up and when switched on,
-- `TXT|…` running text, a new line inside as the two characters `\n`,
-- `CALL|<call>` after a double-click on a call in any decoder pane,
-- `CLR|` after clearing the pane that goes to the logger.
-
-**Per decoder UDP** (0.9.0): each decoder (C, A, B) can also send its own
-text to its own port (default 52061, 52062, 52063, off; ini `udp_c`,
-`udp_a`, `udp_b` and `udp_*_port`), so more windows can connect, e.g.
-one DXLog window per decoder.
-
-Text is sent after a space or end of line, at the latest 150 ms after the
-first waiting character, or when 200 characters are waiting. A separate
-thread sends it; the queue holds 100 messages and drops the oldest on
-overflow. Socket errors (DXLog not running) are written once to the log in
-Settings. Code: `win/dxlog.c`.
-
-Test without DXLog:
-
-```
-python -c "import socket;s=socket.socket(2,2);s.bind(('127.0.0.1',52060));[print(s.recv(2000)) for _ in iter(int,1)]"
+```sh
+apple/bundle.sh                     # build/IonoTTY.app
+apple/bundle.sh --universal --dmg   # build/IonoTTY-<verze>-macos.dmg
+swift test                          # testy aplikace
+cmake -S . -B build/c && cmake --build build/c && ctest --test-dir build/c   # testy C jádra
 ```
 
-## Transmit
+S ad-hoc podpisem se macOS po každém novém sestavení znovu zeptá na mikrofon;
+`SIGN_IDENTITY="Apple Development: …" apple/bundle.sh` tomu zabrání. Bez rádia:
+`build/IonoTTY.app/Contents/MacOS/IonoTTY --wav WAV-test/set1/05_awgn_0dB.wav`, nebo ⌘O v aplikaci.
 
-The logger transmits as with MMTTY: `RXM_PTT 2` switches TX on and
-`RXM_CHAR` passes the text. `RXM_PTT 1` returns to receive once the text is
-sent, `RXM_PTT 0` returns at once and drops the text. IonoTTY reports
-`TXM_PTTEVENT 1/0` only when TX really starts or ends. The remaining text is
-in `txBuffCount` in shared memory. Decoding pauses while transmitting.
+Vydání ke stažení: tag `mac-vX.Y.Z` spustí `.github/workflows/macos-release.yml`, který DMG podepíše
+(Developer ID), notarizuje a vystaví jako GitHub Release. Potřebuje v repozitáři tajné proměnné
+`MACOS_CERT_P12_BASE64`, `MACOS_CERT_PASSWORD`, `APPLE_TEAM_ID`, `NOTARY_KEY_P8_BASE64`, `NOTARY_KEY_ID`
+a `NOTARY_ISSUER_ID`.
 
-- **EasyFSK/TinyFSK** (firmware
-  [ok2zaw/EasyFSK-TinyFSK](https://github.com/ok2zaw/EasyFSK-TinyFSK)):
-  IonoTTY sends `[` + text + `]` to the COM port, and `\` to abort. The box
-  does Baudot, timing, FSK, PTT and the PA sequencer itself. The echo of
-  characters shows what has gone out, a `cmd:` line the end of the
-  transmission. A speed change (`~4`/`~5`/`~7`) is sent only when it
-  changes, because the box stores it in EEPROM. The logger must not use the
-  port for CAT or PTT.
-- **TCI** (ExpertSDR2/3 and others): one network connection. Receive:
-  IonoTTY requests 12 kS/s audio (`AUDIO_START:0`) and decodes it instead
-  of the sound card. Transmit: `TRX:0,true,tci;`, then every `TxChrono`
-  frame is answered with `TxAudioStream` AFSK (continuous phase, Rev swaps
-  the tones), and `TRX:0,false;` at the end. Mode (DIGU/DIGL) and power are
-  set in the SDR software. TCI receive and transmit can be used separately.
-- **TCI log >>** in Settings shows connection attempts and errors, the
-  WebSocket handshake, commands to and from the server and an audio summary
-  every 5 s, with Reconnect, Copy and Clear buttons.
-- Text follows the TinyFSK rules: upper case, LTRS/FIGS as needed, FIGS
-  repeated after a space (MMTTY compatible), 1.5 stop bits. Characters ITA2
-  does not have are skipped.
+## Struktura
 
-## Decoder and display details
+- `core/`: dekodéry, spektrum, databáze značek, vysílač (C, bez závislostí)
+- `third_party/drtty/`: DeepRTTY z IonoSpotteru
+- `apple/Sources/IonoTTYKit`: engine, zvuk, PTT, UDP; sestaví se i pro iOS
+- `apple/Sources/IonoTTYApp`: okna aplikace
+- `tests/`, `tools/`, `WAV-test/`: testy, pomocné nástroje a zkušební nahrávky
 
-- Sound card input (WASAPI via miniaudio) at 11 025 S/s, as MMTTY. Channel
-  L+R, left or right (SO2R, also via `RXM_SOUNDSOURCE`).
-- Any mark and space (also mark above space), 45.45, 50, 75 and 100 Bd,
-  shifts 170, 200, 425 and 850 Hz.
-- AFC capture ±60 Hz (±20 Hz without AFC), automatic polarity, UOS.
-- Layered squelch: prints nothing on noise, a lone carrier or CW. MMTTY SQ
-  and squelch level work as well.
-- Decoder C: audio is shifted so the pair centre is at 800 Hz at 3200 S/s,
-  and every 0.5 s the last 6 s go through the network (about 8 % of one
-  AVX2 core). **Decode → C: low CPU** uses 8 s windows every 2 s (about
-  4 s delay, 2 % CPU) with the same accuracy on the test sets. Overlaps are
-  merged by the IonoSpotter merger. On test set 2 (−6 to −10 dB) C copies
-  179/270 calls against 64 for A and B.
-- **Logger: A+C / B+C**: live text from A (B), with words from C inserted
-  on a line of their own between live words; when the live decoder has been
-  silent for 1 s, C flows straight through.
-- Spectrum: click on a signal to set the pair centre; **View → Span**
-  0–3000 Hz or 250–1000 Hz around the pair, with a zoom FFT (1.3–2.7 Hz per
-  bin) for narrow spans; **View → Auto AGC** picks 1–20 dB per division from
-  the noise floor and the strongest peak. The full-band spectrum also goes
-  to the logger in `arrayFFT`.
-- **XY scope**: X is a narrow mark filter, Y a narrow space filter; the
-  scale comes from a wide filter over the pair, so mistuning shortens the
-  arms.
-- `--wav file.wav` plays a recording in real time instead of the sound card
-  (16-bit PCM, mono or stereo, any sample rate).
-
-## MMTTY interface
-
-Implemented after the MMTTY 1.70 sources (`Main.h`, `Main.cpp`,
-github.com/n5ac/mmtty) and the “MMTTY Engine” documentation (hamsoft.ca):
-
-- Registered message `"MMTTY"`. Commands arrive as `wParam` via
-  `PostMessage` to the window or `PostThreadMessage`.
-- Switches `-r -u -s -t` (remote), `-m` (hidden window), `-h<hex HWND>`,
-  `-C<shared memory name>` and `-T<seconds>` (handshake timeout). Others
-  (`-f -d -p -n -a -Z`) are accepted and ignored.
-- Handshake: `TXM_THREAD`, `TXM_HANDLE` and `TXM_START` repeat every 0.5 s
-  until the logger sends `RXM_HANDLE`. Without an answer the program quits
-  after 10 s, as MMTTY does.
-- Handles `RXM_HANDLE, REQHANDLE, EXIT, PTT, WINPOS, WIDTH, REQPARA,
-  SETBAUD, SETMARK, SETSPACE, SETSWITCH (AFC, SQ, Rev, UOS), SETHAM,
-  SHOWSETUP, SETVIEW, SETSQLVL, SHOW, SETFIG, SETRESO, SETLPF, UPDATECOM,
-  SUSPEND, NOTCH, SETDEFFREQ, SETLENGTH, ENBSHARED, SOUNDSOURCE`. Values this
-  decoder does not use (MMTTY filters, view) are stored and returned
-  unchanged.
-- Sends `TXM_CHAR` (every character including CR/LF), `TXM_LEVEL` (every
-  100 ms, squelch << 16 | level 0..1023), `TXM_BAUD, MARK, SPACE, SWITCH,
-  VIEW, RESO, LPF, NOTCH, DEFSHIFT, HEIGHT, FIGEVENT` and `TXM_PTTEVENT`.
-- Fills the shared memory `COMARRAY` (name `MMTTY`, created by the logger):
-  `arrayFFT` (bin i = i·smpFreq/2048 Hz, scale 0 to ~256 as in MMTTY),
-  `smpFreq`, `smpDemFreq`, `verMMTTY = "Ver1.70"` and `flagOverflow`.
-- When the logger exits without `RXM_EXIT`, IonoTTY notices and quits too.
-
-## Testing without a logger
-
-Transmit can be tried with the **Send** button (View → TX bar). The
-emulated logger `testhost.exe` creates the shared memory, starts the
-engine, does the handshake, sets parameters, collects `TXM_*` and the
-spectrum and finally sends `RXM_EXIT`:
-
-```
-testhost.exe ionotty.exe 40 --wav test-6dB.wav
-testhost.exe ionotty.exe 40 --broadcast --wav test-6dB.wav   (no -h, handshake via HWND_BROADCAST)
-TESTHOST_TX="CQ TEST OK2ZAW K" TESTHOST_TX_AT=4 testhost.exe ionotty.exe 20
-```
-
-It prints the received text and `PASS` or `FAIL`. `tools/` contains
-emulators of the box (`tinyfsk_emu.py`, on a pty for Wine) and of a TCI
-server (`tci_emu.py`, records the transmitted audio to WAV). `WAV-test/`
-holds RTTY test recordings with reference text (`tools/gen_testset.py`,
-`tools/score.py`).
-
-## Building
-
-Windows, Visual Studio 2022 or VS Code with CMake:
-
-```
-cmake -S . -B build
-cmake --build build --config Release
-```
-
-Cross-compiling from Linux with MinGW-w64 (this is how the released EXE is
-built):
-
-```
-cmake -S . -B build-win -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_BUILD_TYPE=Release
-cmake --build build-win
-```
-
-Decoder tests (run anywhere, no sound card needed):
-
-```
-cmake -S . -B build && cmake --build build && ctest --test-dir build
-```
-
-Decoder C (`third_party/drtty`) builds only with GCC/Clang (MinGW, Linux),
-because the weights are embedded with `.incbin`; in Visual Studio it is
-switched off automatically. `decode_wav` runs it with `IONOTTY_DEC=C`.
-
-The user guides are built with `python3 tools/build_navod.py --pdf`
-(pandoc, headless Chrome, Lora and Montserrat fonts).
-
-## Source layout
-
-- `core/rtty_dec.c`: decoder (from IonoSpotter), plain C without dependencies
-- `core/front.c`: audio → complex baseband (mix to pair centre, FIR, decimation)
-- `core/spectrum.c`, `core/zoomfft.c`: FFT for the window and `arrayFFT`, zoom FFT
-- `core/words.c`: combining repeated words and call suggestions by bit weights; the merged callsign list (SCP, call history, LoTW)
-- `core/cty.c`: cty.dat reader, prefix lookup and the “could be a call” check
-- `core/tx.c`: text → Baudot (TinyFSK rules) and AFSK modulator
-- `core/deep.c`: decoder C, audio → DeepRTTY windows and back to characters
-- `win/main.c`: Windows application, MMTTY interface and audio
-- `win/mmtty_proto.h`: messages and `COMARRAY` after MMTTY 1.70
-- `win/fsk.c`: EasyFSK/TinyFSK on a COM port
-- `win/tci.c`: TCI client (WebSocket, RX/TX audio)
-- `win/dxlog.c`: text to DXLog over UDP
-- `win/testhost.c`: logger stand-in for tests
-- `tests/`, `tools/`: offline tests, WAV decoder, test set generator and scorer
-- `third_party/drtty/`: DeepRTTY from IonoSpotter unchanged (front end,
-  network, merger; `SOURCE` = commit), `compat/` small GLib shim, `glue.c`
-  weights and SHA-256
-- `third_party/miniaudio.h`: audio (public domain / MIT-0)
-- `DXlog/`: DXLog.net windows for IonoTTY and GRITTY (C#, see above)
-- `docs/`: user guide HTML/PDF and screenshots
+Komentáře v kódu, které odkazují na `win/…`, míří do
+[původního repozitáře](https://github.com/ok2zaw/IonoTTY).
 
 ## Licence
 
-GPL-3.0-or-later (`LICENSE`), as IonoSpotter, where the decoder comes from.
-The `COMARRAY` layout and message numbers come from MMTTY (LGPL). miniaudio
-is public domain / MIT-0. The DeepRTTY code in `third_party/drtty` is from
-IonoSpotter (GPL-3.0-or-later). The network weights (`deeprtty.bin`) are by
-e04 under the MIT licence, see `third_party/drtty/deeprtty.NOTICE` (also
-shipped with the EXE).
-
-## Changelog
-
-- **0.10.0:** callsign databases (Settings → Callsign databases…):
-  MASTER.SCP, cty.dat prefix check, ARRL LoTW users and an N1MM call
-  history file, merged for the call suggestions; download buttons and an
-  offer to update old files at start-up. “Get SCP” is now “Get DB”.
-- **0.9.0:** per-decoder UDP output (C, A, B each on its own port);
-  DeepRTTY (C) is the default logger decoder, once also for older settings;
-  when C cannot run, the logger gets A.
-- **0.8.5:** own About window with clickable links (web and e-mail).
-- **0.8.4:** new text in Help → About.
-- **0.8.3:** name “IonoTTY by OK2ZAW” in the window title, Settings and About.
-- **0.8.2:** Logger A+C / B+C: C text goes out word by word, not only after
-  a whole line or 60 characters; when the live decoder is silent for 1 s, C
-  flows straight through. Warning in the Settings log when decoder C cannot
-  keep up on this PC.
-- **0.8.1:** DXLog UDP: a batch is also sent after every space, the 150 ms
-  timer runs from the first character in the batch.
-- **0.8.0:** decoded text to the DXLog “Ext RTTY decoder” window over UDP
-  (`HELLO`/`TXT`/`CALL`/`CLR`, default 127.0.0.1:52060), settings in
-  Settings, double-click on a call = `CALL`.
-- **0.7.1:** TCI fix: float32 is 3 in TCI (4 is float64). IonoTTY used to
-  accept RX audio only with 4, so real ExpertSDR audio was dropped, and
-  labelled TX audio as 4. Now accepts int16/int24/int32/float32/float64 and
-  mono. 3 s connect timeout. Expandable TCI log in Settings.
-- **0.7.0:** compact window: TX bar and Controls bar only via View,
-  mark/shift/speed in Settings, Decode menu (C, A, B), pane order C, A, B,
-  window down to 300 × 200, status in the title.
-- **0.6.1:** faster C (6 s windows every 0.5 s, ~1.5 s delay, same
-  accuracy), C: low CPU, Logger A+C and B+C, per-pane font size (A−/A+).
-- **0.6.0:** third decoder C (DeepRTTY from IonoSpotter), third pane,
-  Logger A/B/C.
-- **0.5.5:** zoom FFT for narrow spans: 2–4× finer spectrum and waterfall.
-- **0.5.4:** Clear button above each decoder pane.
-- **0.5.3:** spectrum Auto AGC (1–20 dB/div from noise and signal),
-  waterfall with a firmer colour range.
-- **0.5.2:** menus (File, View, Settings, Help); audio, TCI and TX settings
-  in their own window; waterfall below the spectrum; display span centred
-  on the RTTY pair.
-- **0.5.1:** new spectrum (smoothing, fill, dB grid, M/S bands), optional
-  waterfall and MMTTY-style XY tuning scope.
-- **0.5.0:** transmit: EasyFSK/TinyFSK over a COM port, AFSK over TCI,
-  receive over TCI, logger control via `RXM_PTT`/`RXM_CHAR` as with MMTTY.
-  Tested with an emulated box and TCI server under Wine.
-- **0.4.1:** program renamed to **IonoTTY** (formerly RTTYX): `ionotty.exe`,
-  `ionotty.ini` (old `rttyx.ini` is taken over), `IONOTTY_*` variables.
-- **0.4.0:** two decoders side by side (A and B), stricter SCP suggestions
-  (only 1 weakly received character may change, length ≥ 4, repeated word
-  is trusted). Test sets: set 1 A 195, B 178, either 204 of 220 calls;
-  set 2 A 64, B 64, either 80 of 270; flutter +10 dB A 3/10, B 8/10.
-- **0.3.0:** character colour by confidence, per-tone SNR decisions
-  (Rice/Rayleigh likelihood instead of ATC), confidence squelch,
-  MASTER.SCP call suggestions as blue `(CALL)`. Set 1 166 → 195 of 220,
-  set 2 58 → 64 of 270.
-- **0.2.0:** tuned mode, soft character sync with a flywheel, quality and
-  presence squelch. Set 1 158 → 166 of 220, set 2 31 → 58 of 270.
-- **0.1.1:** AFC capture ±60 Hz instead of ±120 Hz; tools `decode_wav`,
-  `gen_testset.py` and `score.py`.
-
-Contact and feedback: honza@ok2zaw.com · VY73 Jan OK2ZAW
+GPL-3.0-or-later (`LICENSE`). IonoTTY: Jan OK2ZAW. Dekodéry pocházejí z projektu
+[IonoSpotter](https://github.com/ok1hra/ionospotter) (Dan OK1HRA, GPL-3.0). Váhy sítě `deeprtty.bin` vytvořil e04
+(licence MIT, `third_party/drtty/deeprtty.NOTICE`).

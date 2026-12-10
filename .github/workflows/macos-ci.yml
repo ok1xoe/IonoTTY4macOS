@@ -3,7 +3,7 @@ name: macOS CI
 on:
   push:
     branches: [main]
-    paths: ["apple/**", "core/**", "third_party/**", "Package.swift", ".github/workflows/macos-*.yml"]
+    paths: ["apple/**", "core/**", "tests/**", "tools/**", "CMakeLists.txt", "third_party/**", "Package.swift", ".github/workflows/macos-*.yml"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -14,5 +14,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - run: cmake -S . -B build/c && cmake --build build/c && ctest --test-dir build/c --output-on-failure
       - run: swift test
       - run: apple/bundle.sh --universal --dmg

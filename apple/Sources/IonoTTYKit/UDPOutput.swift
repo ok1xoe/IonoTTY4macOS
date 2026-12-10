@@ -2,7 +2,7 @@ import Foundation
 import Network
 
 /// Datagram lines `CMD|data\n` for DXLog's "Ext RTTY decoder" window and other programs (protocol of
-/// `win/dxlog.h`, `DXlog/docs/PROTOCOL.md`). Text goes after a space or line end, 150 ms after the first waiting
+/// `win/dxlog.h` of the Windows original, `apple/PROTOCOL-UDP.md`). Text goes after a space or line end, 150 ms after the first waiting
 /// character, or when 200 characters wait. Send only.
 public final class UDPOutput: @unchecked Sendable {
     private let queue = DispatchQueue(label: "ionotty.udp")

@@ -101,4 +101,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" "build/$DMG" "build/$DMG.sha256" -R "$GITHUB_REPOSITORY" \
             --title "IonoTTY $VERSION for macOS" \
-            --notes "Universal (Apple Silicon and Intel), macOS 14 or newer. Open the DMG and drag IonoTTY to Applications. First setup: apple/README.md (Czech)."
+            --notes "Universal (Apple Silicon and Intel), macOS 14 or newer. Open the DMG and drag IonoTTY to Applications. First setup: README.md (Czech)."
