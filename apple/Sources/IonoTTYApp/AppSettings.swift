@@ -20,10 +20,13 @@ struct AppSettings: Codable, Equatable {
     var showA = true
     var showB = true
     var showSpectrum = true
+    /// The compact window of the original: the two bars are off until asked for.
+    var showControls = false
+    var showTransmit = false
     var waterfall = true
     var autoScale = true
     /// Hz around the pair; 0 = 0…3 kHz.
-    var span = 0.0
+    var span = 700.0
     var fontSizes = [13.0, 13.0, 13.0]
     var loggerSource = LoggerSource.c
     var suggest = true

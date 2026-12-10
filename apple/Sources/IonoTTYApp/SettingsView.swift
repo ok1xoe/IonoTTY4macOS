@@ -65,6 +65,7 @@ struct SettingsView: View {
 
     private var decoders: some View {
         Form {
+            TextField("Mark (Hz)", value: $model.mark, format: .number.grouping(.never))
             Toggle("Panel A: ML", isOn: $model.settings.showA)
             Toggle("Panel B: ATC + Bayes", isOn: $model.settings.showB)
             Toggle("Dekodér C: DeepRTTY", isOn: $model.settings.decoder.deepOn)

@@ -238,6 +238,30 @@ final class AppModel {
 
     @ObservationIgnored private var xyScale: Float = 1e-3
 
+    /// The shift; changing it keeps the mark and which side of it the space is.
+    var shift: Double {
+        get { settings.decoder.shift.rounded() }
+        set {
+            let sign: Double = settings.decoder.space >= settings.decoder.mark ? 1 : -1
+            settings.decoder.space = settings.decoder.mark + sign * newValue
+        }
+    }
+
+    var mark: Double {
+        get { settings.decoder.mark }
+        set {
+            guard (300 ... 2900).contains(newValue) else { return }
+            var config = settings.decoder
+            config.space = newValue + (config.space - config.mark)
+            config.mark = newValue
+            settings.decoder = config
+        }
+    }
+
+    static let speeds = [45.45, 50.0, 75.0, 100.0]
+    static let shifts = [170.0, 200.0, 425.0, 850.0]
+    static let spans = [0.0, 1000, 700, 500, 250]
+
     /// Tunes the pair so that its centre is at `centre` Hz, keeping the shift and which tone is the mark.
     func tune(centre: Double) {
         let half = (settings.decoder.space - settings.decoder.mark) / 2

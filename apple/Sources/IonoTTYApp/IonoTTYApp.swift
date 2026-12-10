@@ -44,6 +44,7 @@ struct IonoTTYApp: App {
     private var mainScene: some Scene {
         #if os(macOS)
         Window("IonoTTY", id: "main") { content }
+            .defaultSize(width: 370, height: 790)
         #else
         WindowGroup("IonoTTY") { content }
         #endif
@@ -55,6 +56,40 @@ struct IonoTTYApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Přehrát WAV…") { choosingFile = true }.keyboardShortcut("o")
                 Button("Zastavit přehrávání") { model.stopPlayback() }.disabled(model.playingFile == nil)
+            }
+            CommandGroup(before: .toolbar) {
+                Toggle("Ovládací lišta", isOn: $model.settings.showControls).keyboardShortcut("1")
+                Toggle("Vysílací lišta", isOn: $model.settings.showTransmit).keyboardShortcut("2")
+                Toggle("Spektrum a XY scope", isOn: $model.settings.showSpectrum).keyboardShortcut("3")
+                Toggle("Vodopád", isOn: $model.settings.waterfall)
+                Toggle("Automatické měřítko", isOn: $model.settings.autoScale)
+                Picker("Rozsah spektra", selection: $model.settings.span) {
+                    ForEach(AppModel.spans, id: \.self) { Text($0 == 0 ? "0–3000 Hz" : "\(Int($0)) Hz").tag($0) }
+                }
+                Divider()
+            }
+            CommandMenu("Dekódování") {
+                Toggle("C: DeepRTTY", isOn: $model.settings.decoder.deepOn)
+                Toggle("A: ML", isOn: $model.settings.showA)
+                Toggle("B: ATC + Bayes", isOn: $model.settings.showB)
+                Toggle("C: úsporný režim", isOn: $model.settings.decoder.deepLowCPU)
+                Divider()
+                Picker("Text pro logger", selection: $model.settings.loggerSource) {
+                    ForEach(LoggerSource.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            }
+            CommandMenu("Ladění") {
+                Picker("Rychlost (Bd)", selection: $model.settings.decoder.baud) {
+                    ForEach(AppModel.speeds, id: \.self) { Text($0.formatted()).tag($0) }
+                }
+                Picker("Shift (Hz)", selection: $model.shift) {
+                    ForEach(AppModel.shifts, id: \.self) { Text("\(Int($0))").tag($0) }
+                }
+                Divider()
+                Toggle("AFC", isOn: $model.settings.decoder.afc)
+                Toggle("Obrácená polarita (Rev)", isOn: $model.settings.decoder.reverse)
+                Toggle("UOS", isOn: $model.settings.decoder.uos)
+                Toggle("Squelch", isOn: $model.settings.squelchOn)
             }
             CommandMenu("Vysílání") {
                 Button("TX / RX") { model.toggleTransmit() }.keyboardShortcut("t")
