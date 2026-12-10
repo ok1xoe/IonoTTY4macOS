@@ -29,7 +29,7 @@ if [ -n "$VERSION" ]; then
   plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
 fi
 VERSION=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Contents/Info.plist")
-cp third_party/drtty/deeprtty.bin third_party/drtty/deeprtty.NOTICE LICENSE "$APP/Contents/Resources/"
+cp apple/AppIcon.icns third_party/drtty/deeprtty.bin third_party/drtty/deeprtty.NOTICE LICENSE "$APP/Contents/Resources/"
 IDENTITY="${SIGN_IDENTITY:--}"
 case "$IDENTITY" in "Developer ID Application"*) SIGN_DEVELOPER_ID=1 ;; esac
 if [ -n "${SIGN_DEVELOPER_ID:-}" ]; then
