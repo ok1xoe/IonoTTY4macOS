@@ -125,7 +125,7 @@ final class AppModel {
         let channel = settings.inputChannel
         Task {
             guard await Microphone.allowed() else {
-                inputError = "Přístup k mikrofonu není povolen (Nastavení systému → Soukromí a zabezpečení → Mikrofon)"
+                inputError = "Microphone access is not allowed (System Settings → Privacy & Security → Microphone)"
                 return
             }
             // The settings may have changed while the system asked.
@@ -259,6 +259,7 @@ final class AppModel {
     }
 
     static let speeds = [45.45, 50.0, 75.0, 100.0]
+    static func speedTitle(_ baud: Double) -> String { baud == baud.rounded() ? String(Int(baud)) : String(baud) }
     static let shifts = [170.0, 200.0, 425.0, 850.0]
     static let spans = [0.0, 1000, 700, 500, 250]
 
@@ -372,7 +373,7 @@ final class AppModel {
         guard transmitting else { return }
         if Date().timeIntervalSince(transmitStart) > Self.transmitLimit {
             abortTransmit()
-            transmitError = "Vysílání ukončeno po \(Int(Self.transmitLimit)) s (pojistka)"
+            transmitError = "Transmission stopped after \(Int(Self.transmitLimit)) s (safety limit)"
         } else if transmitter.isFinished, !releasing, output != nil {
             releasing = true
             let current = transmission
@@ -406,7 +407,7 @@ final class AppModel {
                 try ptt?.set(false)
             } catch {
                 ptt = nil
-                transmitError = "PTT se nepodařilo uvolnit, zkontrolujte rádio: \(error.localizedDescription)"
+                transmitError = "PTT could not be released, check the radio: \(error.localizedDescription)"
             }
         }
         transmitting = false
@@ -422,8 +423,8 @@ final class AppModel {
     func reloadDatabases() {
         suggester.load(settings.databases)
         databaseStatus = suggester.callCount > 0
-            ? "\(suggester.callCount) značek" + (suggester.hasCty ? " + cty.dat" : "")
-            : "bez seznamu značek"
+            ? "\(suggester.callCount) calls" + (suggester.hasCty ? " + cty.dat" : "")
+            : "no callsign list"
     }
 
     var missingDatabases: [DatabaseFile] {
@@ -447,12 +448,15 @@ final class AppModel {
             }
             downloading = false
             reloadDatabases()
-            if !failed.isEmpty { databaseStatus += " · nestaženo: " + failed.joined(separator: ", ") }
+            if !failed.isEmpty { databaseStatus += " · not downloaded: " + failed.joined(separator: ", ") }
         }
     }
 }
 
 enum AppInfo {
+    /// The interface is English; numbers and dates are written to match, whatever the Mac's region.
+    static let locale = Locale(identifier: "en_US")
+
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }

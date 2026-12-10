@@ -4,11 +4,10 @@ A native macOS application for receiving and transmitting RTTY. It listens to th
 signal with **three decoders at once** (one of them a neural network) and transmits AFSK. Made for contests and for
 everyday operating.
 
-It is a macOS port of [ok2zaw/IonoTTY](https://github.com/ok2zaw/IonoTTY). The user interface of the application is
-currently in Czech.
+It is a macOS port of [ok2zaw/IonoTTY](https://github.com/ok2zaw/IonoTTY).
 
-**Download:** [Releases](https://github.com/ok1xoe/IonoTTY4macOS/releases) (macOS 14 or newer, Apple Silicon and
-Intel). The first signed release is still in the build queue; until it is there you can [build it yourself](#building).
+**Download:** the signed and notarized DMG is in [Releases](https://github.com/ok1xoe/IonoTTY4macOS/releases) (macOS 14 or
+newer, Apple Silicon and Intel). You can also [build it yourself](#building).
 
 <img src="screenshots/compact.png" alt="Compact window: spectrum with waterfall, XY scope and the three decoders stacked" width="470">
 

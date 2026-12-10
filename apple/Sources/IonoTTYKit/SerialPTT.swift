@@ -27,7 +27,7 @@ final class SerialPTT: PTTDevice {
         let request: UInt = on ? 0x8004_746C : 0x8004_746B
         var bits = bits
         guard ioctl(fd, request, &bits) == 0 else {
-            throw PTTError(message: "Sériový port: \(String(cString: strerror(errno)))")
+            throw PTTError(message: "Serial port: \(String(cString: strerror(errno)))")
         }
     }
 

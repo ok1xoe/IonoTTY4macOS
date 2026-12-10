@@ -10,7 +10,7 @@ final class RigctldPTT: PTTDevice {
         var info: UnsafeMutablePointer<addrinfo>?
         let name = host.trimmingCharacters(in: .whitespaces)
         guard getaddrinfo(name.isEmpty ? "127.0.0.1" : name, String(port), &hints, &info) == 0, let first = info else {
-            throw PTTError(message: "rigctld: neznámá adresa \(host)")
+            throw PTTError(message: "rigctld: unknown host \(host)")
         }
         defer { freeaddrinfo(info) }
         let fd = socket(first.pointee.ai_family, first.pointee.ai_socktype, first.pointee.ai_protocol)
@@ -22,7 +22,7 @@ final class RigctldPTT: PTTDevice {
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         guard connect(fd, first.pointee.ai_addr, first.pointee.ai_addrlen) == 0 else {
             close(fd)
-            throw PTTError(message: "rigctld \(host):\(port) neběží")
+            throw PTTError(message: "rigctld is not running at \(host):\(port)")
         }
         self.fd = fd
     }
@@ -32,12 +32,12 @@ final class RigctldPTT: PTTDevice {
     func set(_ transmit: Bool) throws {
         let command = Array((transmit ? "T 1\n" : "T 0\n").utf8)
         guard command.withUnsafeBytes({ send(fd, $0.baseAddress, $0.count, 0) }) == command.count else {
-            throw PTTError(message: "rigctld: spojení spadlo")
+            throw PTTError(message: "rigctld: connection lost")
         }
         var reply = [UInt8](repeating: 0, count: 64)
         let n = recv(fd, &reply, reply.count, 0)
         guard n > 0, String(decoding: reply[..<n], as: UTF8.self).hasPrefix("RPRT 0") else {
-            throw PTTError(message: "rigctld PTT odmítl")
+            throw PTTError(message: "rigctld refused PTT")
         }
     }
 }

@@ -28,7 +28,7 @@ public enum DeepWeights {
                 ionotty_drtty_set_weights(blob, data.count)
                 error = deep_net_error().map { String(cString: $0) }
             } else {
-                error = "chybí deeprtty.bin"
+                error = "deeprtty.bin is missing"
             }
             result = .some(error)
             return error
