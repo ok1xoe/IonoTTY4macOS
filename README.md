@@ -9,6 +9,14 @@ over TCI.
 
 ![IonoTTY, wide window](docs/okno-siroke.png)
 
+## Download
+
+**[⬇ ionotty-0.9.0-win64.zip](https://github.com/ok2zaw/IonoTTY/raw/main/download/ionotty-0.9.0-win64.zip)**
+(Windows 64-bit, 17 MB): `ionotty.exe`, `decode_wav.exe`, `testhost.exe`,
+README and the user guides as PDF (Czech, English, German). Unzip it to e.g.
+`C:\IonoTTY\` and run `ionotty.exe`. For DXLog as the main decoder rename
+`ionotty.exe` to `mmtty.exe`.
+
 ## User guide
 
 | Language | Markdown | PDF | Web |
