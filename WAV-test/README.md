@@ -16,6 +16,21 @@ Generátor sad: `tools/gen_testset.py`.
 - Mark, space, rychlost a polarita jsou nastavené podle `manifest.csv`, AFC zapnuté, squelch SQ vypnutý.
 - C (DeepRTTY) umí jen 45,45 Bd / 170 Hz, ostatní nahrávky proto u něj chybí.
 
+### Závěr
+
+**macOS verze dekóduje stejně dobře jako původní windowsová.** U všech hodnot, které autor zveřejnil, vychází
+počet správně přečtených značek a čísel spojení shodně: u dekodérů A a B nahrávku po nahrávce, u dekodéru C
+a kombinace „A nebo B“ v součtu. Přenos na Apple Silicon tedy kvalitu dekódování nezhoršil.
+
+- **Nejlepší je C (DeepRTTY):** 99 % značek v sadě 1 a 66 % na slabých signálech v sadě 2.
+- **A a B** čtou v sadě 1 87 % a 79 % značek (stejných nahrávek jako C), v sadě 2 jen 24 % a 24 %.
+- Pro běžný provoz proto stojí za to brát text pro logger z C (výchozí nastavení). A a B jsou rychlejší
+  (C má asi 1,5 s zpoždění) a jako jediné umí 50 a 75 Bd a shift 850 Hz.
+
+**Meze srovnání:** autorova čísla pro A a B jsou z verze 0.4.0 a pro C z popisu novější verze; windowsový
+program jsem vedle toho nespouštěl. Nahrávky jsou syntetické, na skutečném pásmu se aplikace zatím
+nezkoušela. S MMTTY, GRITTY a 2Tone srovnání není, protože jejich výsledky k dispozici nejsou.
+
 ### Souhrn
 
 **Sada 1, všech 22 nahrávek**

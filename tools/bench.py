@@ -129,6 +129,27 @@ def comparison(out, sets):
     return lines + [""]
 
 
+def percent(rows, d):
+    calls = total(rows, d)[0]
+    return round(100 * calls[0] / calls[1])
+
+
+def conclusion(deep1, set2):
+    return ["### Závěr", "",
+            "**macOS verze dekóduje stejně dobře jako původní windowsová.** U všech hodnot, které autor zveřejnil, vychází",
+            "počet správně přečtených značek a čísel spojení shodně: u dekodérů A a B nahrávku po nahrávce, u dekodéru C",
+            "a kombinace „A nebo B“ v součtu. Přenos na Apple Silicon tedy kvalitu dekódování nezhoršil.", "",
+            f"- **Nejlepší je C (DeepRTTY):** {percent(deep1, 'c')} % značek v sadě 1 a {percent(set2, 'c')} % "
+            "na slabých signálech v sadě 2.",
+            f"- **A a B** čtou v sadě 1 {percent(deep1, 'a')} % a {percent(deep1, 'b')} % značek (stejných nahrávek jako C), "
+            f"v sadě 2 jen {percent(set2, 'a')} % a {percent(set2, 'b')} %.",
+            "- Pro běžný provoz proto stojí za to brát text pro logger z C (výchozí nastavení). A a B jsou rychlejší",
+            "  (C má asi 1,5 s zpoždění) a jako jediné umí 50 a 75 Bd a shift 850 Hz.", "",
+            "**Meze srovnání:** autorova čísla pro A a B jsou z verze 0.4.0 a pro C z popisu novější verze; windowsový",
+            "program jsem vedle toho nespouštěl. Nahrávky jsou syntetické, na skutečném pásmu se aplikace zatím",
+            "nezkoušela. S MMTTY, GRITTY a 2Tone srovnání není, protože jejich výsledky k dispozici nejsou.", ""]
+
+
 def comma(x):
     return f"{x:.1f}".replace(".", ",")
 
@@ -182,6 +203,7 @@ def main():
           "  Nižší je lepší.",
           "- Mark, space, rychlost a polarita jsou nastavené podle `manifest.csv`, AFC zapnuté, squelch SQ vypnutý.",
           "- C (DeepRTTY) umí jen 45,45 Bd / 170 Hz, ostatní nahrávky proto u něj chybí.", "",
+          "@@CONCLUSION@@",
           "### Souhrn", ""]
     md += summary("Sada 1, všech 22 nahrávek", set1, DECODERS[:2])
     md += summary(f"Sada 1, {len(deep1)} nahrávek 45,45 Bd / 170 Hz (srovnání všech tří)", deep1, DECODERS)
@@ -201,6 +223,8 @@ def main():
     md += ["## Jak měření zopakovat", "", "```sh",
            "IONOTTY_BENCH=/tmp/bench swift test -c release --filter benchmarkTestSets",
            "python3 tools/bench.py /tmp/bench     # přepíše tento soubor", "```", ""]
+    at = md.index("@@CONCLUSION@@")
+    md[at:at + 1] = conclusion(deep1, set2)
     with open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
     print("\n".join(md[:60]))

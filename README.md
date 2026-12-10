@@ -56,7 +56,8 @@ Značky přečtené bez chyby na testovacích nahrávkách:
 | 1 (19 nahrávek 45,45 Bd / 170 Hz) | 87 % | 79 % | **99 %** |
 | 2 (slabé signály, −6 až −10 dB) | 24 % | 24 % | **66 %** |
 
-Podrobné tabulky po nahrávkách jsou ve [WAV-test/README.md](WAV-test/README.md).
+Počty vycházejí shodně s výsledky, které autor zveřejnil pro windowsovou verzi. Závěr, srovnání a tabulky po
+nahrávkách jsou ve [WAV-test/README.md](WAV-test/README.md).
 
 ## Co zatím chybí
 
