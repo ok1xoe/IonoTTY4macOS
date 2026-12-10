@@ -8,7 +8,7 @@
 </head><body>
 <section id="ionotty-by-ok2zaw-návod" class="level1">
 <h1>IonoTTY by OK2ZAW: návod</h1>
-<p>Verze programu 0.9.0. Návod popisuje, co IonoTTY umí, jak ho zapojit
+<p>Verze programu 0.10.0. Návod popisuje, co IonoTTY umí, jak ho zapojit
 s loggerem a rádiem, a na konci ukazuje, jak vypadá komunikace s okny
 DXLogu a s krabičkou EasyFSK/TinyFSK.</p>
 <p>Další jazyky: <a href="guide.html">English</a> · <a
@@ -41,8 +41,10 @@ navíc nejsou potřeba.</li>
 <li>Nastavení se ukládá do <code>ionotty.ini</code> vedle EXE. Platí to
 i tehdy, když EXE přejmenujete (např. na <code>mmtty.exe</code> pro
 DXLog).</li>
-<li>Volitelně: <strong>Settings → Download MASTER.SCP</strong> stáhne
-seznam značek pro návrhy značek (SCP). Soubor se uloží vedle EXE.</li>
+<li>Při prvním spuštění se IonoTTY zeptá, zda stáhnout databáze značek
+(MASTER.SCP a cty.dat) pro návrhy značek. Soubory se uloží vedle EXE.
+Které databáze použít, se nastavuje v <strong>Settings → Callsign
+databases…</strong> (kapitola 4).</li>
 </ol>
 <p>Při SO2R spusťte dvě kopie z různých složek: jednu s kanálem Left a
 druhou s kanálem Right.</p>
@@ -76,8 +78,9 @@ podobně.</li>
 sebou.</p>
 <p>Barva znaku v okně ukazuje jistotu dekodéru: černá je jistý znak,
 šedá nejistý. <strong>Modrá značka v závorce</strong> (např.
-<code>(OK2ZAW)</code>) je návrh z MASTER.SCP. Hnědě se v okně A ukazuje
-odvysílaný text.</p>
+<code>(OK2ZAW)</code>) je návrh ze sloučených databází značek
+(MASTER.SCP, LoTW, call history). Hnědě se v okně A ukazuje odvysílaný
+text.</p>
 <p><strong>Dvojklik na značku</strong> v kterémkoli okně ji pošle do
 okna DXLogu (<code>CALL|…</code>, viz kapitola 8).</p>
 </section>
@@ -185,8 +188,9 @@ tlačítky Reconnect, Copy a Clear</td>
 <td>jsou zde, když je skrytý Controls bar</td>
 </tr>
 <tr class="odd">
-<td>SCP, -&gt; logger, Get SCP</td>
-<td>návrhy značek z MASTER.SCP; „-&gt; logger“ je pošle i loggeru</td>
+<td>SCP, -&gt; logger, Get DB</td>
+<td>návrhy značek (zapnout/vypnout); „-&gt; logger“ je pošle i loggeru;
+Get DB stáhne zapnuté databáze</td>
 </tr>
 <tr class="even">
 <td>Logger: A / B / C / A+C / B+C</td>
@@ -203,6 +207,66 @@ rozpozná i sám.</li>
 <li><strong>UOS</strong>: po mezeře se vrací do písmen.</li>
 <li><strong>SQ</strong>: squelch jako v MMTTY. Úroveň nastavuje
 logger.</li>
+</ul>
+</section>
+<section id="settings--callsign-databases-od-0100" class="level3">
+<h3>Settings → Callsign databases… (od 0.10.0)</h3>
+<p>Odkud se berou modré návrhy značek <code>(CALL)</code>. Každý zdroj
+jde zapnout zvlášť, zapnuté seznamy se sloučí do jednoho.</p>
+<img src="databaze.png" alt="Okno Callsign databases" width="460">
+
+<table>
+<thead>
+<tr class="header">
+<th>Zdroj</th>
+<th>Co dělá</th>
+<th>Odkud</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>MASTER.SCP</strong></td>
+<td>značky z deníků ze závodů za poslední 2 roky (asi 50 000)</td>
+<td>supercheckpartial.com, nová verze 2× týdně</td>
+</tr>
+<tr class="even">
+<td><strong>cty.dat</strong></td>
+<td>kontrola prefixu: je přečtené slovo vůbec možná značka (tvar a
+existující prefix)? Když ano, IonoTTY ho „opravuje“ opatrněji, protože
+to může být skutečná stanice, která v seznamech chybí</td>
+<td>country-files.com (AD1C)</td>
+</tr>
+<tr class="odd">
+<td><strong>LoTW users</strong></td>
+<td>uživatelé ARRL LoTW, kteří nahráli QSO za posledních N dní (výchozí
+730). Velký seznam i stanic mimo závody, proto má menší váhu než
+SCP</td>
+<td>lotw.arrl.org, týdně</td>
+</tr>
+<tr class="even">
+<td><strong>Call history</strong></td>
+<td>soubor pro konkrétní závod ve formátu N1MM (např.
+<code>CQWWRTTY.txt</code>), vyberte ho tlačítkem
+<strong>Browse…</strong></td>
+<td>stránka N1MM+ → Downloads → Call History Files</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Tlačítka <strong>Download</strong> stáhnou jeden soubor,
+<strong>Download all enabled</strong> všechny zapnuté. Soubory se
+ukládají vedle EXE (<code>MASTER.SCP</code>, <code>cty.dat</code>,
+<code>lotw-user-activity.csv</code>). Když stažení selže, zůstane starý
+soubor.</li>
+<li><strong>At start, offer to download files older than N
+days</strong>: při spuštění se IonoTTY zeptá, zda stáhnout zapnuté
+soubory, které chybí nebo jsou starší než N dní (výchozí 7).</li>
+<li>Pod každým zdrojem je počet načtených značek a datum souboru, dole
+celkový počet po sloučení.</li>
+<li><strong>Settings → Download callsign databases</strong> a tlačítko
+<strong>Get DB</strong> stáhnou všechny zapnuté zdroje.</li>
+<li>Výchozí nastavení: MASTER.SCP a cty.dat zapnuté, LoTW a call history
+vypnuté.</li>
 </ul>
 </section>
 <section id="help" class="level3">
@@ -385,7 +449,7 @@ prvním čekajícím znaku, nebo když čeká 200 znaků.</p>
 <p>Příklad průběhu, když IonoTTY dekóduje <code>CQ TEST OK2ZAW</code>,
 uživatel dvojklikne na značku a pak smaže okno:</p>
 <pre><code>čas      datagram (co přijde na UDP port 52060)
-0,000 s  HELLO|IonoTTY 0.9.0↵           ← start programu / zapnutí Send text
+0,000 s  HELLO|IonoTTY 0.10.0↵           ← start programu / zapnutí Send text
 2,400 s  TXT|CQ ↵                       ← po mezeře, mezera zůstává
 2,550 s  TXT|TE↵                        ← 150 ms bez mezery
 2,850 s  TXT|ST ↵
@@ -398,7 +462,7 @@ uživatel dvojklikne na značku a pak smaže okno:</p>
 smaže okno.</p>
 <p>Kontrola bez DXLogu: zavřete okno v DXLogu a spusťte</p>
 <pre><code>python -c &quot;import socket;s=socket.socket(2,2);s.bind((&#39;127.0.0.1&#39;,52060));[print(s.recv(2000)) for _ in iter(int,1)]&quot;</code></pre>
-<p>Vypíše se např. <code>b'HELLO|IonoTTY 0.9.0\n'</code>,
+<p>Vypíše se např. <code>b'HELLO|IonoTTY 0.10.0\n'</code>,
 <code>b'TXT|CQ \n'</code> a tak dále.</p>
 </section>
 <section id="82-hlavní-dekodér-dxlogu--n1mm-rozhraní-mmtty"
@@ -506,6 +570,14 @@ velká. Přepínání LTRS/FIGS a 1,5 stop bitu řeší sama.</p>
 <tr class="odd">
 <td><code>MASTER.SCP</code></td>
 <td>seznam značek pro návrhy (vedle EXE, volitelné)</td>
+</tr>
+<tr class="even">
+<td><code>cty.dat</code></td>
+<td>prefixy zemí pro kontrolu značek (vedle EXE, volitelné)</td>
+</tr>
+<tr class="odd">
+<td><code>lotw-user-activity.csv</code></td>
+<td>uživatelé LoTW (vedle EXE, volitelné)</td>
 </tr>
 <tr class="even">
 <td><code>deeprtty.NOTICE</code></td>

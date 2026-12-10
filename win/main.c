@@ -44,17 +44,21 @@
 #include "../core/deep.h"
 #endif
 #include "../core/words.h"
+#include "../core/cty.h"
 #include "../core/tx.h"
 #include "fsk.h"
 #include "tci.h"
 #include "dxlog.h"
 #include <richedit.h>
 #include <urlmon.h>
+#include <wininet.h>
+#include <commdlg.h>
+#include <time.h>
 #include "mmtty_proto.h"
 
 #define APP_NAME    L"IonoTTY by OK2ZAW"
-#define APP_VERSION "0.9.0"
-#define APP_VERSION_W L"0.9.0"
+#define APP_VERSION "0.10.0"
+#define APP_VERSION_W L"0.10.0"
 #define VERID       "Ver1.70"        /* what hosts read from verMMTTY      */
 #define AUDIO_FS    11025.0
 #define TICK_MS     100
@@ -99,6 +103,11 @@ typedef struct {
   wchar_t dxl_host[64];
   /* 0.9.0: each decoder's own text on its own UDP port (by pane: A, B, C) */
   int     dxp_on[3], dxp_port[3];
+  /* 0.10.0: callsign databases merged for the suggestions */
+  int     db_scp, db_cty, db_lotw, db_hist;
+  int     db_lotw_days;          /* LoTW: users who uploaded within so many days */
+  wchar_t db_hist_path[MAX_PATH];/* N1MM call history file                       */
+  int     db_ask, db_ask_days;   /* at start, offer files older than so many days */
 } Settings;
 
 static Settings S = {
@@ -218,6 +227,16 @@ static void settings_load(void) {
   S.tci_port = ini_get_i(L"tci_port", S.tci_port);
   S.tx_lead_ms = ini_get_i(L"tx_lead_ms", S.tx_lead_ms);
   S.tx_tail_ms = ini_get_i(L"tx_tail_ms", S.tx_tail_ms);
+  S.db_scp = ini_get_i(L"db_scp", 1) != 0;
+  S.db_cty = ini_get_i(L"db_cty", 1) != 0;
+  S.db_lotw = ini_get_i(L"db_lotw", 0) != 0;
+  S.db_hist = ini_get_i(L"db_history", 0) != 0;
+  S.db_lotw_days = ini_get_i(L"db_lotw_days", 730);
+  if (S.db_lotw_days < 0 || S.db_lotw_days > 36500) S.db_lotw_days = 730;
+  GetPrivateProfileStringW(g_sec, L"db_history_file", L"", S.db_hist_path, MAX_PATH, g_ini);
+  S.db_ask = ini_get_i(L"db_ask_update", 1) != 0;
+  S.db_ask_days = ini_get_i(L"db_ask_days", 7);
+  if (S.db_ask_days < 1 || S.db_ask_days > 365) S.db_ask_days = 7;
 }
 
 static void settings_save(void) {
@@ -267,6 +286,14 @@ static void settings_save(void) {
   ini_set_i(L"tci_port", S.tci_port);
   ini_set_i(L"tx_lead_ms", S.tx_lead_ms);
   ini_set_i(L"tx_tail_ms", S.tx_tail_ms);
+  ini_set_i(L"db_scp", S.db_scp);
+  ini_set_i(L"db_cty", S.db_cty);
+  ini_set_i(L"db_lotw", S.db_lotw);
+  ini_set_i(L"db_history", S.db_hist);
+  ini_set_i(L"db_lotw_days", S.db_lotw_days);
+  WritePrivateProfileStringW(g_sec, L"db_history_file", S.db_hist_path, g_ini);
+  ini_set_i(L"db_ask_update", S.db_ask);
+  ini_set_i(L"db_ask_days", S.db_ask_days);
 }
 
 /* ---- DSP (audio thread) ---------------------------------------------------- */
@@ -782,55 +809,162 @@ static int sig_level(RttyStatus *st) {
   return v < 0 ? 0 : v > SQSCALE - 1 ? SQSCALE - 1 : v;
 }
 
-/* ---- callsign list ------------------------------------------------------------ */
+/* ---- callsign databases (0.10.0) ---------------------------------------------
+ * MASTER.SCP, cty.dat, ARRL's LoTW user list and an N1MM call history file,
+ * each optional; the lists are merged into one for the suggestions, cty.dat
+ * keeps a word that may be a real call (shape and prefix fit) from being
+ * "corrected" too easily. The downloadable ones live beside the EXE. */
 
-static wchar_t g_scp_msg[96];
+enum { DB_SCP, DB_CTY, DB_LOTW, DB_NDL };   /* downloadable */
+static const struct { const wchar_t *file, *url, *name; } g_dbs[DB_NDL] = {
+  { L"MASTER.SCP", L"https://www.supercheckpartial.com/MASTER.SCP", L"MASTER.SCP" },
+  { L"cty.dat", L"https://www.country-files.com/cty/cty.dat", L"cty.dat" },
+  { L"lotw-user-activity.csv", L"https://lotw.arrl.org/lotw-user-activity.csv", L"LoTW users" },
+};
+static int *db_on(int i) { return i == DB_SCP ? &S.db_scp : i == DB_CTY ? &S.db_cty : &S.db_lotw; }
+
+static wchar_t g_scp_msg[160];
 static Scp   *g_scp;
+static Cty   *g_cty;
 static Words *g_words[NPANE];   /* C: none (no bit LLRs from the network) */
+static int    g_db_n[4];        /* calls read: SCP, LoTW, history; cty entities */
+static volatile LONG g_dl_busy;
+static void db_win_refresh(void);
 
-static void scp_path(wchar_t *p) {
+static void db_path(int i, wchar_t *p) {
   GetModuleFileNameW(NULL, p, MAX_PATH);
   wchar_t *sl = wcsrchr(p, L'\\');
   if (sl) sl[1] = 0; else p[0] = 0;
-  wcscat(p, L"MASTER.SCP");
+  wcscat(p, g_dbs[i].file);
+}
+
+static void to_acp(const wchar_t *w, char *a, int cap) {
+  WideCharToMultiByte(CP_ACP, 0, w, -1, a, cap, NULL, NULL);
+}
+
+/* the file's age in days, −1 when there is none */
+static int db_age_days(const wchar_t *path) {
+  WIN32_FILE_ATTRIBUTE_DATA fa;
+  if (!GetFileAttributesExW(path, GetFileExInfoStandard, &fa)) return -1;
+  FILETIME now;
+  GetSystemTimeAsFileTime(&now);
+  const ULONGLONG t = ((ULONGLONG)fa.ftLastWriteTime.dwHighDateTime << 32) | fa.ftLastWriteTime.dwLowDateTime;
+  const ULONGLONG n = ((ULONGLONG)now.dwHighDateTime << 32) | now.dwLowDateTime;
+  return n > t ? (int)((n - t) / (10000000ULL * 86400ULL)) : 0;
 }
 
 static void scp_reload(void) {
   wchar_t wp[MAX_PATH];
   char path[MAX_PATH * 3];
-  scp_path(wp);
-  WideCharToMultiByte(CP_ACP, 0, wp, -1, path, sizeof path, NULL, NULL);
-  Scp *n = scp_load(path);
   for (int i = 0; i < 2; i++) if (g_words[i]) words_free(g_words[i]);
+  g_words[0] = g_words[1] = NULL;
   if (g_scp) scp_free(g_scp);
-  g_scp = n;
-  WordsParams p = { 8.0, 6.0, 1, 0, 1, 4, 6.0 };
+  if (g_cty) cty_free(g_cty);
+  g_scp = NULL;
+  g_cty = NULL;
+  memset(g_db_n, 0, sizeof g_db_n);
+  ScpBuild *b = scpb_new();
+  if (S.db_scp) { db_path(DB_SCP, wp); to_acp(wp, path, sizeof path); g_db_n[0] = scpb_add_scp(b, path); }
+  if (S.db_lotw) {
+    db_path(DB_LOTW, wp);
+    to_acp(wp, path, sizeof path);
+    char since[16] = "";
+    if (S.db_lotw_days > 0) {
+      const time_t t = time(NULL) - (time_t)S.db_lotw_days * 86400;
+      const struct tm *g = gmtime(&t);
+      if (g) strftime(since, sizeof since, "%Y-%m-%d", g);
+    }
+    g_db_n[1] = scpb_add_lotw(b, path, since);
+  }
+  if (S.db_hist && S.db_hist_path[0]) { to_acp(S.db_hist_path, path, sizeof path); g_db_n[2] = scpb_add_history(b, path); }
+  g_scp = scpb_finish(b);
+  if (S.db_cty) {
+    db_path(DB_CTY, wp);
+    to_acp(wp, path, sizeof path);
+    g_cty = cty_load(path);
+    g_db_n[3] = g_cty ? cty_entities(g_cty) : -1;
+  }
+  /* weak_cost / valid_margin: tools/decode_wav on WAV-test (0.10.0) */
+  WordsParams p = { 8.0, 6.0, 1, 0, 1, 4, 6.0, 2.0, 2.0 };
   g_words[0] = words_new(&p, g_scp);
   /* B's ATC bits read about half as many LLR units for the same certainty */
-  WordsParams pb = { 4.0, 3.0, 1, 0, 1, 4, 3.0 };
+  WordsParams pb = { 4.0, 3.0, 1, 0, 1, 4, 3.0, 1.0, 1.0 };
   g_words[1] = words_new(&pb, g_scp);
-  if (g_scp) swprintf(g_scp_msg, 96, L"SCP %d calls", scp_count(g_scp));
-  else wcscpy(g_scp_msg, L"no MASTER.SCP");
+  for (int i = 0; i < 2; i++) words_set_cty(g_words[i], g_cty);
+  if (g_scp) swprintf(g_scp_msg, 160, L"%d calls (merged)%ls", scp_count(g_scp), g_cty ? L" + cty.dat" : L"");
+  else wcscpy(g_scp_msg, L"no callsign list");
+  db_win_refresh();
 }
 
 static HWND g_dl_hwnd;
+/* downloads the sources in the mask one after another; WM_APP + 1 with
+ * w = the ones that came, l = the ones that failed */
 static DWORD WINAPI scp_dl_thread(LPVOID arg) {
-  (void)arg;
-  wchar_t dst[MAX_PATH], tmp[MAX_PATH];
-  scp_path(dst);
-  wcscpy(tmp, dst);
-  wcscat(tmp, L".new");
-  HRESULT hr = URLDownloadToFileW(NULL, L"https://www.supercheckpartial.com/MASTER.SCP", tmp, 0, NULL);
-  int ok = SUCCEEDED(hr) && MoveFileExW(tmp, dst, MOVEFILE_REPLACE_EXISTING);
-  PostMessageW(g_dl_hwnd, WM_APP + 1, ok, 0);
+  const int mask = (int)(INT_PTR)arg;
+  int ok = 0, bad = 0;
+  for (int i = 0; i < DB_NDL; i++) {
+    if (!(mask & (1 << i))) continue;
+    wchar_t dst[MAX_PATH], tmp[MAX_PATH];
+    db_path(i, dst);
+    wcscpy(tmp, dst);
+    wcscat(tmp, L".new");
+    DeleteUrlCacheEntryW(g_dbs[i].url);        /* never the browser cache's copy */
+    HRESULT hr = URLDownloadToFileW(NULL, g_dbs[i].url, tmp, 0, NULL);
+    int good = SUCCEEDED(hr);
+    if (good) {                                /* not an error page */
+      FILE *f = _wfopen(tmp, L"rb");
+      char head[64] = "";
+      size_t n = f ? fread(head, 1, sizeof head - 1, f) : 0;
+      long size = 0;
+      if (f) { fseek(f, 0, SEEK_END); size = ftell(f); fclose(f); }
+      head[n] = 0;
+      if (size < 1000 || strstr(head, "<!") || strstr(head, "<html") || strstr(head, "<HTML")) good = 0;
+    }
+    if (good) good = MoveFileExW(tmp, dst, MOVEFILE_REPLACE_EXISTING) != 0;
+    else DeleteFileW(tmp);
+    if (good) ok |= 1 << i; else bad |= 1 << i;
+  }
+  InterlockedExchange(&g_dl_busy, 0);
+  PostMessageW(g_dl_hwnd, WM_APP + 1, ok, bad);
   return 0;
 }
 
-static void scp_download(void) {
-  wcscpy(g_scp_msg, L"downloading MASTER.SCP…");
+/* mask 0: every enabled downloadable source */
+static void scp_download(int mask) {
+  if (!mask) for (int i = 0; i < DB_NDL; i++) if (*db_on(i)) mask |= 1 << i;
+  if (!mask) { wcscpy(g_scp_msg, L"no database enabled (Settings > Callsign databases)"); db_win_refresh(); return; }
+  if (InterlockedExchange(&g_dl_busy, 1)) return;
+  wcscpy(g_scp_msg, L"downloading callsign databases…");
   g_dl_hwnd = g_hwnd;
-  HANDLE t = CreateThread(NULL, 0, scp_dl_thread, NULL, 0, NULL);
+  HANDLE t = CreateThread(NULL, 0, scp_dl_thread, (LPVOID)(INT_PTR)mask, 0, NULL);
   if (t) CloseHandle(t);
+  else InterlockedExchange(&g_dl_busy, 0);
+  db_win_refresh();
+}
+
+/* at start: the enabled files that are missing or older than db_ask_days;
+ * the user is asked whether to download them */
+static void db_offer_update(void) {
+  if (!S.db_ask) return;
+  int mask = 0;
+  wchar_t list[512] = L"";
+  for (int i = 0; i < DB_NDL; i++) {
+    if (!*db_on(i)) continue;
+    wchar_t p[MAX_PATH];
+    db_path(i, p);
+    const int age = db_age_days(p);
+    if (age >= 0 && age < S.db_ask_days) continue;
+    mask |= 1 << i;
+    wchar_t line[128];
+    if (age < 0) swprintf(line, 128, L"  •  %ls (missing)\n", g_dbs[i].name);
+    else swprintf(line, 128, L"  •  %ls (%d days old)\n", g_dbs[i].name, age);
+    wcscat(list, line);
+  }
+  if (!mask) return;
+  wchar_t msg[800];
+  swprintf(msg, 800, L"Callsign databases for the call suggestions:\n\n%ls\nDownload the current files now?\n\n"
+                     L"(Settings > Callsign databases: which ones, and this question)", list);
+  if (MessageBoxW(g_hwnd, msg, L"IonoTTY by OK2ZAW", MB_YESNO | MB_ICONQUESTION) == IDYES) scp_download(mask);
 }
 
 /* ---- UI ------------------------------------------------------------------------ */
@@ -845,7 +979,7 @@ enum {
   ID_DXP0 = 940, ID_DXPP0 = 950,      /* + pane: per-decoder UDP on / port */
   ID_FMINUS = 260, ID_FPLUS = 270,   /* + pane */
   /* menu (0.5.2) */
-  ID_M_EXIT = 300, ID_M_WF, ID_M_SETTINGS, ID_M_SCPDL, ID_M_ABOUT, ID_M_CLEAR, ID_M_AGC, ID_M_DEEP, ID_M_DEEPLOW, ID_M_DECA, ID_M_DECB, ID_M_TXBAR, ID_M_CTLBAR, ID_M_SPEC,
+  ID_M_EXIT = 300, ID_M_WF, ID_M_SETTINGS, ID_M_SCPDL, ID_M_ABOUT, ID_M_CLEAR, ID_M_AGC, ID_M_DEEP, ID_M_DEEPLOW, ID_M_DECA, ID_M_DECB, ID_M_TXBAR, ID_M_CTLBAR, ID_M_SPEC, ID_M_DB,
   ID_M_SPAN0 = 320,                   /* + index into g_spans */
 };
 static const int g_spans[] = { 0, 250, 350, 400, 500, 600, 700, 1000 };
@@ -1769,6 +1903,205 @@ static void about_show(void) {
   SetFocus(ok);
 }
 
+/* ---- Callsign databases window (0.10.0) ------------------------------------ */
+#define ID_DB_CHK0   1000         /* + 0 SCP, 1 cty, 2 LoTW, 3 history */
+#define ID_DB_DL0    1010         /* + DB_SCP / DB_CTY / DB_LOTW        */
+#define ID_DB_ST0    1020         /* status lines, as ID_DB_CHK0        */
+#define ID_DB_LDAYS  1030
+#define ID_DB_HPATH  1031
+#define ID_DB_BROWSE 1032
+#define ID_DB_ASK    1033
+#define ID_DB_ADAYS  1034
+#define ID_DB_ALL    1035
+#define ID_DB_SUM    1036
+static HWND g_db_w;
+
+static void db_file_date(const wchar_t *path, wchar_t *out, int cap) {
+  WIN32_FILE_ATTRIBUTE_DATA fa;
+  SYSTEMTIME st;
+  if (!GetFileAttributesExW(path, GetFileExInfoStandard, &fa) || !FileTimeToSystemTime(&fa.ftLastWriteTime, &st)) {
+    swprintf(out, cap, L"no file");
+    return;
+  }
+  swprintf(out, cap, L"file of %04d-%02d-%02d", st.wYear, st.wMonth, st.wDay);
+}
+
+static void db_win_refresh(void) {
+  if (!g_db_w) return;
+  for (int i = 0; i < 4; i++) {
+    const int on = i == 0 ? S.db_scp : i == 1 ? S.db_cty : i == 2 ? S.db_lotw : S.db_hist;
+    wchar_t t[200], d[64], p[MAX_PATH];
+    if (i < 3) { db_path(i == 0 ? DB_SCP : i == 1 ? DB_CTY : DB_LOTW, p); db_file_date(p, d, 64); }
+    else if (S.db_hist_path[0]) db_file_date(S.db_hist_path, d, 64);
+    else wcscpy(d, L"no file chosen");
+    const int n = i == 0 ? g_db_n[0] : i == 1 ? g_db_n[3] : i == 2 ? g_db_n[1] : g_db_n[2];
+    if (!on) swprintf(t, 200, L"off (%ls)", d);
+    else if (n < 0 || (i == 1 && !g_cty && n == 0)) swprintf(t, 200, L"%ls — cannot be read%ls", d, i < 3 ? L", use Download" : L"");
+    else if (i == 1) swprintf(t, 200, L"%d entities, %ls", n, d);
+    else swprintf(t, 200, L"%d calls, %ls", n, d);
+    SetDlgItemTextW(g_db_w, ID_DB_ST0 + i, t);
+  }
+  wchar_t sum[260];
+  swprintf(sum, 260, L"In use: %ls", g_scp_msg);
+  SetDlgItemTextW(g_db_w, ID_DB_SUM, sum);
+  EnableWindow(GetDlgItem(g_db_w, ID_DB_ALL), !g_dl_busy);
+  for (int i = 0; i < DB_NDL; i++) EnableWindow(GetDlgItem(g_db_w, ID_DB_DL0 + i), !g_dl_busy);
+}
+
+static int db_get_int(int id, int def, int lo, int hi) {
+  wchar_t b[32];
+  GetDlgItemTextW(g_db_w, id, b, 32);
+  const int v = _wtoi(b);
+  return v < lo || v > hi ? def : v;
+}
+
+static LRESULT CALLBACK db_proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
+  switch (msg) {
+  case WM_COMMAND: {
+    const int id = LOWORD(w), code = HIWORD(w);
+    if (id == IDOK || id == IDCANCEL) { SetFocus(h); DestroyWindow(h); return 0; }
+    if (id >= ID_DB_CHK0 && id < ID_DB_CHK0 + 4 && code == BN_CLICKED) {
+      const int on = IsDlgButtonChecked(h, id) == BST_CHECKED;
+      int *v[4] = { &S.db_scp, &S.db_cty, &S.db_lotw, &S.db_hist };
+      *v[id - ID_DB_CHK0] = on;
+      scp_reload();
+      return 0;
+    }
+    if (id >= ID_DB_DL0 && id < ID_DB_DL0 + DB_NDL) { scp_download(1 << (id - ID_DB_DL0)); return 0; }
+    if (id == ID_DB_ALL) { scp_download(0); return 0; }
+    if (id == ID_DB_ASK && code == BN_CLICKED) { S.db_ask = IsDlgButtonChecked(h, id) == BST_CHECKED; return 0; }
+    if (id == ID_DB_LDAYS && code == EN_KILLFOCUS) {
+      const int d = db_get_int(id, S.db_lotw_days, 0, 36500);
+      if (d != S.db_lotw_days) { S.db_lotw_days = d; scp_reload(); }
+      return 0;
+    }
+    if (id == ID_DB_ADAYS && code == EN_KILLFOCUS) { S.db_ask_days = db_get_int(id, S.db_ask_days, 1, 365); return 0; }
+    if (id == ID_DB_HPATH && code == EN_KILLFOCUS) {
+      wchar_t b[MAX_PATH];
+      GetDlgItemTextW(h, id, b, MAX_PATH);
+      if (wcscmp(b, S.db_hist_path)) { wcscpy(S.db_hist_path, b); scp_reload(); }
+      return 0;
+    }
+    if (id == ID_DB_BROWSE) {
+      wchar_t f[MAX_PATH];
+      wcscpy(f, S.db_hist_path);
+      OPENFILENAMEW of = { sizeof of };
+      of.hwndOwner = h;
+      of.lpstrFilter = L"Call history (*.txt)\0*.txt\0All files\0*.*\0";
+      of.lpstrFile = f;
+      of.nMaxFile = MAX_PATH;
+      of.lpstrTitle = L"Call history file (N1MM format)";
+      of.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+      if (GetOpenFileNameW(&of)) {
+        wcscpy(S.db_hist_path, f);
+        SetDlgItemTextW(h, ID_DB_HPATH, f);
+        S.db_hist = 1;
+        CheckDlgButton(h, ID_DB_CHK0 + 3, BST_CHECKED);
+        scp_reload();
+      }
+      return 0;
+    }
+    return 0;
+  }
+  case WM_CTLCOLORSTATIC: {
+    const int id = GetDlgCtrlID((HWND)l);
+    SetBkMode((HDC)w, TRANSPARENT);
+    if (id >= ID_DB_ST0 && id < ID_DB_ST0 + 4) SetTextColor((HDC)w, RGB(90, 90, 90));
+    return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
+  }
+  case WM_CLOSE:
+    SetFocus(h);
+    DestroyWindow(h);
+    return 0;
+  case WM_DESTROY:
+    g_db_w = NULL;
+    SetForegroundWindow(g_hwnd);
+    return 0;
+  }
+  return DefWindowProcW(h, msg, w, l);
+}
+
+static HWND db_ctl(const wchar_t *cls, const wchar_t *txt, DWORD style, int id, int x, int y, int w, int hh) {
+  HWND c = CreateWindowExW(!wcscmp(cls, L"EDIT") ? WS_EX_CLIENTEDGE : 0, cls, txt, WS_CHILD | WS_VISIBLE | style,
+                           x, y, w, hh, g_db_w, (HMENU)(INT_PTR)id, GetModuleHandleW(NULL), NULL);
+  SendMessageW(c, WM_SETFONT, (WPARAM)g_font, TRUE);
+  return c;
+}
+
+static void db_show(void) {
+  if (g_db_w) { SetForegroundWindow(g_db_w); return; }
+  static int reg;
+  if (!reg) {
+    WNDCLASSEXW wc = { sizeof wc };
+    wc.lpfnWndProc = db_proc;
+    wc.hInstance = GetModuleHandleW(NULL);
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
+    wc.lpszClassName = L"IonoTTYDb";
+    RegisterClassExW(&wc);
+    reg = 1;
+  }
+  const int W = 470, M = 12, BX = W - M - 86;
+  const DWORD st = WS_POPUP | WS_CAPTION | WS_SYSMENU, ex = WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT;
+  g_db_w = CreateWindowExW(ex, L"IonoTTYDb", L"IonoTTY by OK2ZAW — Callsign databases", st, 0, 0, 100, 100, g_hwnd,
+                           NULL, GetModuleHandleW(NULL), NULL);
+  const DWORD CB = BS_AUTOCHECKBOX | WS_TABSTOP, BT = BS_PUSHBUTTON | WS_TABSTOP, ED = ES_AUTOHSCROLL | WS_TABSTOP;
+  int y = M;
+  db_ctl(L"STATIC", L"Calls from these lists are suggested in blue (CALL). Each one is optional; "
+                    L"the enabled lists are merged.", SS_LEFT, 0, M, y, W - 2 * M, 32);
+  y += 38;
+  db_ctl(L"BUTTON", L"MASTER.SCP: calls from contest logs (supercheckpartial.com)", CB, ID_DB_CHK0, M, y, BX - M - 6, 22);
+  db_ctl(L"BUTTON", L"Download", BT, ID_DB_DL0 + DB_SCP, BX, y, 86, 24);
+  db_ctl(L"STATIC", L"", SS_LEFT, ID_DB_ST0, M + 18, y + 24, BX - M - 24, 18);
+  y += 48;
+  db_ctl(L"BUTTON", L"cty.dat: prefix check of the calls read (country-files.com)", CB, ID_DB_CHK0 + 1, M, y, BX - M - 6, 22);
+  db_ctl(L"BUTTON", L"Download", BT, ID_DB_DL0 + DB_CTY, BX, y, 86, 24);
+  db_ctl(L"STATIC", L"", SS_LEFT, ID_DB_ST0 + 1, M + 18, y + 24, BX - M - 24, 18);
+  y += 48;
+  db_ctl(L"BUTTON", L"LoTW users (ARRL) who uploaded within", CB, ID_DB_CHK0 + 2, M, y, 236, 22);
+  wchar_t b[32];
+  swprintf(b, 32, L"%d", S.db_lotw_days);
+  db_ctl(L"EDIT", b, ED | ES_NUMBER, ID_DB_LDAYS, M + 240, y, 52, 22);
+  db_ctl(L"STATIC", L"days", SS_LEFT, 0, M + 298, y + 3, 40, 18);
+  db_ctl(L"BUTTON", L"Download", BT, ID_DB_DL0 + DB_LOTW, BX, y, 86, 24);
+  db_ctl(L"STATIC", L"", SS_LEFT, ID_DB_ST0 + 2, M + 18, y + 24, BX - M - 24, 18);
+  y += 48;
+  db_ctl(L"BUTTON", L"Call history file of the contest (N1MM format, e.g. CQWWRTTY.txt)", CB, ID_DB_CHK0 + 3, M, y,
+         W - 2 * M, 22);
+  y += 26;
+  db_ctl(L"EDIT", S.db_hist_path, ED, ID_DB_HPATH, M + 18, y, BX - M - 24, 22);
+  db_ctl(L"BUTTON", L"Browse…", BT, ID_DB_BROWSE, BX, y - 1, 86, 24);
+  db_ctl(L"STATIC", L"", SS_LEFT, ID_DB_ST0 + 3, M + 18, y + 26, BX - M - 24, 18);
+  y += 54;
+  db_ctl(L"BUTTON", L"At start, offer to download files older than", CB, ID_DB_ASK, M, y, 270, 22);
+  swprintf(b, 32, L"%d", S.db_ask_days);
+  db_ctl(L"EDIT", b, ED | ES_NUMBER, ID_DB_ADAYS, M + 274, y, 40, 22);
+  db_ctl(L"STATIC", L"days", SS_LEFT, 0, M + 320, y + 3, 40, 18);
+  y += 32;
+  db_ctl(L"STATIC", L"", SS_LEFT, ID_DB_SUM, M, y, W - 2 * M, 18);
+  y += 28;
+  db_ctl(L"BUTTON", L"Download all enabled", BT, ID_DB_ALL, M, y, 150, 26);
+  HWND ok = db_ctl(L"BUTTON", L"Close", BT | BS_DEFPUSHBUTTON, IDOK, W - M - 86, y, 86, 26);
+  y += 26 + M;
+  CheckDlgButton(g_db_w, ID_DB_CHK0, S.db_scp ? BST_CHECKED : BST_UNCHECKED);
+  CheckDlgButton(g_db_w, ID_DB_CHK0 + 1, S.db_cty ? BST_CHECKED : BST_UNCHECKED);
+  CheckDlgButton(g_db_w, ID_DB_CHK0 + 2, S.db_lotw ? BST_CHECKED : BST_UNCHECKED);
+  CheckDlgButton(g_db_w, ID_DB_CHK0 + 3, S.db_hist ? BST_CHECKED : BST_UNCHECKED);
+  CheckDlgButton(g_db_w, ID_DB_ASK, S.db_ask ? BST_CHECKED : BST_UNCHECKED);
+  RECT r = { 0, 0, W, y };
+  AdjustWindowRectEx(&r, st, FALSE, ex);
+  RECT m;
+  GetWindowRect(g_hwnd, &m);
+  const int ww = r.right - r.left, wh = r.bottom - r.top;
+  int x = m.left + 60, yy = m.top + 60;
+  if (x < 0) x = 0;
+  if (yy < 0) yy = 0;
+  SetWindowPos(g_db_w, NULL, x, yy, ww, wh, SWP_NOZORDER);
+  db_win_refresh();
+  ShowWindow(g_db_w, SW_SHOW);
+  SetFocus(ok);
+}
+
 static void menu_create(void) {
   g_menu = CreateMenu();
   HMENU f = CreatePopupMenu(), v = CreatePopupMenu(), st = CreatePopupMenu(), hp = CreatePopupMenu();
@@ -1790,7 +2123,8 @@ static void menu_create(void) {
   AppendMenuW(v, MF_SEPARATOR, 0, NULL);
   AppendMenuW(v, MF_STRING, ID_M_CLEAR, L"&Clear text");
   AppendMenuW(st, MF_STRING, ID_M_SETTINGS, L"&Audio, TCI, TX…");
-  AppendMenuW(st, MF_STRING, ID_M_SCPDL, L"&Download MASTER.SCP");
+  AppendMenuW(st, MF_STRING, ID_M_DB, L"&Callsign databases…");
+  AppendMenuW(st, MF_STRING, ID_M_SCPDL, L"&Download callsign databases");
   AppendMenuW(hp, MF_STRING, ID_M_ABOUT, L"&About IonoTTY");
   AppendMenuW(g_menu, MF_POPUP, (UINT_PTR)f, L"&File");
   AppendMenuW(g_menu, MF_POPUP, (UINT_PTR)v, L"&View");
@@ -1890,7 +2224,7 @@ static void ui_create(void) {
   }
   h_scp = mk(L"BUTTON", L"SCP", BS_AUTOCHECKBOX | WS_TABSTOP, ID_SCP);
   h_scp2app = mk(L"BUTTON", L"-> logger", BS_AUTOCHECKBOX | WS_TABSTOP, ID_SCP2APP);
-  h_scpdl = mk(L"BUTTON", L"Get SCP", BS_PUSHBUTTON | WS_TABSTOP, ID_SCPDL);
+  h_scpdl = mk(L"BUTTON", L"Get DB", BS_PUSHBUTTON | WS_TABSTOP, ID_SCPDL);
   h_toapp = mk(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, ID_TOAPP);
   g_parent = g_set;
   set_label(76, L"Receive from:");
@@ -2670,6 +3004,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     ui_create();
     scp_reload();
     SetTimer(h, ID_TIMER, TICK_MS, NULL);
+    PostMessageW(h, WM_APP + 2, 0, 0);     /* 0.10.0: offer database updates */
     return 0;
   case WM_SIZE:
     layout();
@@ -2708,9 +3043,17 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     if (w == 1) { tci_cmd(g_tci, "TRX:0,false;"); tx_finish(); }
     else if (w == 2 && g_txs != TXS_RX) tx_echo((int)l);
     return 0;
-  case WM_APP + 1:          /* MASTER.SCP download finished (w = ok) */
-    if (w) scp_reload();
-    else wcscpy(g_scp_msg, L"SCP download failed");
+  case WM_APP + 1:          /* database downloads finished (w = ok, l = failed) */
+    scp_reload();
+    if (l) {
+      wchar_t b[160] = L"download failed:";
+      for (int i = 0; i < DB_NDL; i++) if (l & (1 << i)) { wcscat(b, L" "); wcscat(b, g_dbs[i].name); }
+      wcscpy(g_scp_msg, b);
+      db_win_refresh();
+    }
+    return 0;
+  case WM_APP + 2:
+    db_offer_update();
     return 0;
   case WM_PAINT: {
     PAINTSTRUCT ps;
@@ -2767,7 +3110,9 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     } else if (id == ID_M_SETTINGS) {
       settings_show();
     } else if (id == ID_M_SCPDL) {
-      scp_download();
+      scp_download(0);
+    } else if (id == ID_M_DB) {
+      db_show();
     } else if (id == ID_M_DECA || id == ID_M_DECB || id == ID_M_TXBAR || id == ID_M_CTLBAR || id == ID_M_SPEC) {
       int *f = id == ID_M_DECA ? &S.dec_a : id == ID_M_DECB ? &S.dec_b : id == ID_M_TXBAR ? &S.show_tx
              : id == ID_M_CTLBAR ? &S.show_ctl : &S.show_spec;
@@ -2889,7 +3234,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM w, LPARAM l) {
       S.to_app = (int)SendMessageW(h_toapp, CB_GETCURSEL, 0, 0);
       if (S.to_app < 0 || S.to_app > 4) S.to_app = 0;
     } else if (id == ID_SCPDL) {
-      scp_download();
+      scp_download(0);
     } else if (id == ID_HAM) {
       do_ham();
     } else if (id == ID_CLEAR) {

@@ -1,6 +1,6 @@
 # IonoTTY by OK2ZAW: user guide
 
-Program version 0.9.0. This guide describes what IonoTTY can do and how to
+Program version 0.10.0. This guide describes what IonoTTY can do and how to
 connect it to a logger and a radio. At the end it shows what the
 communication with the DXLog windows and with the EasyFSK/TinyFSK box looks
 like.
@@ -31,8 +31,10 @@ e04. The licence is GPL-3.0-or-later, the network weights are MIT (file
    needed.
 3. Settings are stored in `ionotty.ini` next to the EXE. This also holds
    when you rename the EXE (e.g. to `mmtty.exe` for DXLog).
-4. Optional: **Settings → Download MASTER.SCP** downloads a call sign list
-   for call suggestions (SCP). The file is saved next to the EXE.
+4. At the first start IonoTTY asks whether to download the callsign
+   databases (MASTER.SCP and cty.dat) for call suggestions. The files are
+   saved next to the EXE. Which databases are used is set in
+   **Settings → Callsign databases…** (chapter 4).
 
 For SO2R run two copies from different folders: one with the Left channel
 and the other with the Right channel.
@@ -68,7 +70,7 @@ decoders are stacked.
 
 The colour of a character shows how sure the decoder is: black is a sure
 character, grey an unsure one. **A blue call in brackets** (e.g.
-`(OK2ZAW)`) is a suggestion from MASTER.SCP. Transmitted text is shown in
+`(OK2ZAW)`) is a suggestion from the merged callsign databases (MASTER.SCP, LoTW, call history). Transmitted text is shown in
 brown in pane A.
 
 **Double-clicking a call** in any pane sends it to the DXLog window
@@ -120,7 +122,7 @@ A decoder that is switched off disappears together with its pane.
 | DXLog UDP | Send text (on/off), IP address and port of the DXLog window |
 | Per decoder UDP | C, A, B: each decoder sends its own text to its own port (default 52061, 52062, 52063, off) |
 | AFC, Rev, UOS, SQ, WF | are here when the Controls bar is hidden |
-| SCP, -> logger, Get SCP | call suggestions from MASTER.SCP; “-> logger” also sends them to the logger |
+| SCP, -> logger, Get DB | call suggestions on/off; “-> logger” also sends them to the logger; Get DB downloads the enabled databases |
 | Logger: A / B / C / A+C / B+C | which pane’s text goes to the logger |
 
 Short explanation of the switches:
@@ -130,6 +132,32 @@ Short explanation of the switches:
   itself.
 - **UOS**: unshift on space, returns to letters after a space.
 - **SQ**: squelch as in MMTTY. The level is set by the logger.
+
+### Settings → Callsign databases… (since 0.10.0)
+
+Where the blue call suggestions `(CALL)` come from. Each source can be
+switched on separately; the enabled lists are merged into one.
+
+<img src="docs/databaze.png" alt="Callsign databases window" width="460">
+
+| Source | What it does | From |
+|---|---|---|
+| **MASTER.SCP** | calls from contest logs of the last 2 years (about 50,000) | supercheckpartial.com, new release twice a week |
+| **cty.dat** | prefix check: could the word read be a call at all (shape and an existing prefix)? If so, IonoTTY is more careful about “correcting” it, as it may be a real station missing from the lists | country-files.com (AD1C) |
+| **LoTW users** | ARRL LoTW users who uploaded QSOs within the last N days (default 730). A large list including non-contesters, so it weighs less than SCP | lotw.arrl.org, weekly |
+| **Call history** | a file for one contest in N1MM format (e.g. `CQWWRTTY.txt`), pick it with **Browse…** | N1MM+ website → Downloads → Call History Files |
+
+- **Download** gets one file, **Download all enabled** all enabled ones. The
+  files are saved next to the EXE (`MASTER.SCP`, `cty.dat`,
+  `lotw-user-activity.csv`). If a download fails, the old file stays.
+- **At start, offer to download files older than N days**: at start-up
+  IonoTTY asks whether to download enabled files that are missing or older
+  than N days (default 7).
+- Under each source: the number of calls read and the file date; at the
+  bottom the total after merging.
+- **Settings → Download callsign databases** and the **Get DB** button
+  download all enabled sources.
+- Defaults: MASTER.SCP and cty.dat on, LoTW and call history off.
 
 ### Help
 - **About**: version, (clickable) links and contact.
@@ -255,7 +283,7 @@ double-clicks the call and then clears the pane:
 
 ```
 time     datagram (what arrives on UDP port 52060)
-0.000 s  HELLO|IonoTTY 0.9.0↵           ← program start / Send text on
+0.000 s  HELLO|IonoTTY 0.10.0↵           ← program start / Send text on
 2.400 s  TXT|CQ ↵                       ← after a space, the space is kept
 2.550 s  TXT|TE↵                        ← 150 ms without a space
 2.850 s  TXT|ST ↵
@@ -275,7 +303,7 @@ Check without DXLog: close the window in DXLog and run
 python -c "import socket;s=socket.socket(2,2);s.bind(('127.0.0.1',52060));[print(s.recv(2000)) for _ in iter(int,1)]"
 ```
 
-It prints e.g. `b'HELLO|IonoTTY 0.9.0\n'`, `b'TXT|CQ \n'` and so on.
+It prints e.g. `b'HELLO|IonoTTY 0.10.0\n'`, `b'TXT|CQ \n'` and so on.
 
 ### 8.2 DXLog / N1MM main decoder (MMTTY interface)
 
@@ -360,6 +388,8 @@ to upper case. It handles LTRS/FIGS shifts and the 1.5 stop bits by itself.
 | `ionotty.exe` | the program |
 | `ionotty.ini` | settings (next to the EXE) |
 | `MASTER.SCP` | call list for suggestions (next to the EXE, optional) |
+| `cty.dat` | country prefixes for the call check (next to the EXE, optional) |
+| `lotw-user-activity.csv` | LoTW users (next to the EXE, optional) |
 | `deeprtty.NOTICE` | licence of the DeepRTTY weights (MIT) |
 | `testhost.exe` | emulated logger for testing without N1MM/DXLog |
 | `decode_wav.exe` | decodes a WAV file from the command line (`IONOTTY_DEC=A/B/C`) |

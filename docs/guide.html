@@ -8,7 +8,7 @@
 </head><body>
 <section id="ionotty-by-ok2zaw-user-guide" class="level1">
 <h1>IonoTTY by OK2ZAW: user guide</h1>
-<p>Program version 0.9.0. This guide describes what IonoTTY can do and
+<p>Program version 0.10.0. This guide describes what IonoTTY can do and
 how to connect it to a logger and a radio. At the end it shows what the
 communication with the DXLog windows and with the EasyFSK/TinyFSK box
 looks like.</p>
@@ -44,9 +44,10 @@ libraries are needed.</li>
 <li>Settings are stored in <code>ionotty.ini</code> next to the EXE.
 This also holds when you rename the EXE (e.g. to <code>mmtty.exe</code>
 for DXLog).</li>
-<li>Optional: <strong>Settings → Download MASTER.SCP</strong> downloads
-a call sign list for call suggestions (SCP). The file is saved next to
-the EXE.</li>
+<li>At the first start IonoTTY asks whether to download the callsign
+databases (MASTER.SCP and cty.dat) for call suggestions. The files are
+saved next to the EXE. Which databases are used is set in
+<strong>Settings → Callsign databases…</strong> (chapter 4).</li>
 </ol>
 <p>For SO2R run two copies from different folders: one with the Left
 channel and the other with the Right channel.</p>
@@ -82,8 +83,9 @@ so on.</li>
 the decoders are stacked.</p>
 <p>The colour of a character shows how sure the decoder is: black is a
 sure character, grey an unsure one. <strong>A blue call in
-brackets</strong> (e.g. <code>(OK2ZAW)</code>) is a suggestion from
-MASTER.SCP. Transmitted text is shown in brown in pane A.</p>
+brackets</strong> (e.g. <code>(OK2ZAW)</code>) is a suggestion from the
+merged callsign databases (MASTER.SCP, LoTW, call history). Transmitted
+text is shown in brown in pane A.</p>
 <p><strong>Double-clicking a call</strong> in any pane sends it to the
 DXLog window (<code>CALL|…</code>, see chapter 8).</p>
 </section>
@@ -192,9 +194,9 @@ Reconnect, Copy and Clear buttons</td>
 <td>are here when the Controls bar is hidden</td>
 </tr>
 <tr class="odd">
-<td>SCP, -&gt; logger, Get SCP</td>
-<td>call suggestions from MASTER.SCP; “-&gt; logger” also sends them to
-the logger</td>
+<td>SCP, -&gt; logger, Get DB</td>
+<td>call suggestions on/off; “-&gt; logger” also sends them to the
+logger; Get DB downloads the enabled databases</td>
 </tr>
 <tr class="even">
 <td>Logger: A / B / C / A+C / B+C</td>
@@ -212,6 +214,65 @@ polarity by itself.</li>
 space.</li>
 <li><strong>SQ</strong>: squelch as in MMTTY. The level is set by the
 logger.</li>
+</ul>
+</section>
+<section id="settings--callsign-databases-since-0100" class="level3">
+<h3>Settings → Callsign databases… (since 0.10.0)</h3>
+<p>Where the blue call suggestions <code>(CALL)</code> come from. Each
+source can be switched on separately; the enabled lists are merged into
+one.</p>
+<img src="databaze.png" alt="Callsign databases window" width="460">
+
+<table>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>What it does</th>
+<th>From</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>MASTER.SCP</strong></td>
+<td>calls from contest logs of the last 2 years (about 50,000)</td>
+<td>supercheckpartial.com, new release twice a week</td>
+</tr>
+<tr class="even">
+<td><strong>cty.dat</strong></td>
+<td>prefix check: could the word read be a call at all (shape and an
+existing prefix)? If so, IonoTTY is more careful about “correcting” it,
+as it may be a real station missing from the lists</td>
+<td>country-files.com (AD1C)</td>
+</tr>
+<tr class="odd">
+<td><strong>LoTW users</strong></td>
+<td>ARRL LoTW users who uploaded QSOs within the last N days (default
+730). A large list including non-contesters, so it weighs less than
+SCP</td>
+<td>lotw.arrl.org, weekly</td>
+</tr>
+<tr class="even">
+<td><strong>Call history</strong></td>
+<td>a file for one contest in N1MM format (e.g.
+<code>CQWWRTTY.txt</code>), pick it with <strong>Browse…</strong></td>
+<td>N1MM+ website → Downloads → Call History Files</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Download</strong> gets one file, <strong>Download all
+enabled</strong> all enabled ones. The files are saved next to the EXE
+(<code>MASTER.SCP</code>, <code>cty.dat</code>,
+<code>lotw-user-activity.csv</code>). If a download fails, the old file
+stays.</li>
+<li><strong>At start, offer to download files older than N
+days</strong>: at start-up IonoTTY asks whether to download enabled
+files that are missing or older than N days (default 7).</li>
+<li>Under each source: the number of calls read and the file date; at
+the bottom the total after merging.</li>
+<li><strong>Settings → Download callsign databases</strong> and the
+<strong>Get DB</strong> button download all enabled sources.</li>
+<li>Defaults: MASTER.SCP and cty.dat on, LoTW and call history off.</li>
 </ul>
 </section>
 <section id="help" class="level3">
@@ -407,7 +468,7 @@ waiting.</p>
 <p>Example sequence when IonoTTY decodes <code>CQ TEST OK2ZAW</code>,
 the user double-clicks the call and then clears the pane:</p>
 <pre><code>time     datagram (what arrives on UDP port 52060)
-0.000 s  HELLO|IonoTTY 0.9.0↵           ← program start / Send text on
+0.000 s  HELLO|IonoTTY 0.10.0↵           ← program start / Send text on
 2.400 s  TXT|CQ ↵                       ← after a space, the space is kept
 2.550 s  TXT|TE↵                        ← 150 ms without a space
 2.850 s  TXT|ST ↵
@@ -420,7 +481,7 @@ the user double-clicks the call and then clears the pane:</p>
 <code>CLR</code> clears the window.</p>
 <p>Check without DXLog: close the window in DXLog and run</p>
 <pre><code>python -c &quot;import socket;s=socket.socket(2,2);s.bind((&#39;127.0.0.1&#39;,52060));[print(s.recv(2000)) for _ in iter(int,1)]&quot;</code></pre>
-<p>It prints e.g. <code>b'HELLO|IonoTTY 0.9.0\n'</code>,
+<p>It prints e.g. <code>b'HELLO|IonoTTY 0.10.0\n'</code>,
 <code>b'TXT|CQ \n'</code> and so on.</p>
 </section>
 <section id="82-dxlog--n1mm-main-decoder-mmtty-interface"
@@ -532,6 +593,14 @@ itself.</p>
 <tr class="odd">
 <td><code>MASTER.SCP</code></td>
 <td>call list for suggestions (next to the EXE, optional)</td>
+</tr>
+<tr class="even">
+<td><code>cty.dat</code></td>
+<td>country prefixes for the call check (next to the EXE, optional)</td>
+</tr>
+<tr class="odd">
+<td><code>lotw-user-activity.csv</code></td>
+<td>LoTW users (next to the EXE, optional)</td>
 </tr>
 <tr class="even">
 <td><code>deeprtty.NOTICE</code></td>

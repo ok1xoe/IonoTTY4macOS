@@ -1,6 +1,6 @@
 # IonoTTY by OK2ZAW: Anleitung
 
-Programmversion 0.9.0. Die Anleitung beschreibt, was IonoTTY kann und wie
+Programmversion 0.10.0. Die Anleitung beschreibt, was IonoTTY kann und wie
 man es mit Logger und Funkgerät verbindet. Am Ende zeigt sie, wie die
 Kommunikation mit den DXLog-Fenstern und mit der EasyFSK/TinyFSK-Box
 aussieht.
@@ -33,9 +33,11 @@ von e04. Die Lizenz ist GPL-3.0-or-later, die Netzgewichte stehen unter MIT
    Bibliotheken sind nicht nötig.
 3. Die Einstellungen werden in `ionotty.ini` neben der EXE gespeichert. Das
    gilt auch, wenn die EXE umbenannt wird (z. B. in `mmtty.exe` für DXLog).
-4. Optional: **Settings → Download MASTER.SCP** lädt eine Rufzeichenliste
-   für Rufzeichenvorschläge (SCP) herunter. Die Datei wird neben der EXE
-   gespeichert.
+4. Beim ersten Start fragt IonoTTY, ob die Rufzeichendatenbanken
+   (MASTER.SCP und cty.dat) für Rufzeichenvorschläge heruntergeladen werden
+   sollen. Die Dateien liegen neben der EXE. Welche Datenbanken genutzt
+   werden, stellt man unter **Settings → Callsign databases…** ein
+   (Kapitel 4).
 
 Für SO2R zwei Kopien aus verschiedenen Ordnern starten: eine mit dem Kanal
 Left und die andere mit dem Kanal Right.
@@ -73,7 +75,7 @@ Fenster liegen die Decoder untereinander.
 
 Die Farbe eines Zeichens zeigt, wie sicher der Decoder ist: Schwarz ist ein
 sicheres Zeichen, Grau ein unsicheres. **Ein blaues Rufzeichen in Klammern**
-(z. B. `(OK2ZAW)`) ist ein Vorschlag aus MASTER.SCP. Gesendeter Text
+(z. B. `(OK2ZAW)`) ist ein Vorschlag aus den zusammengeführten Rufzeichendatenbanken (MASTER.SCP, LoTW, Call history). Gesendeter Text
 erscheint im Fenster A braun.
 
 **Ein Doppelklick auf ein Rufzeichen** in einem beliebigen Fenster schickt
@@ -127,7 +129,7 @@ Ein ausgeschalteter Decoder verschwindet mitsamt seinem Fenster.
 | DXLog UDP | Send text (ein/aus), IP-Adresse und Port des DXLog-Fensters |
 | Per decoder UDP | C, A, B: jeder Decoder sendet seinen eigenen Text an seinen eigenen Port (Standard 52061, 52062, 52063, aus) |
 | AFC, Rev, UOS, SQ, WF | liegen hier, wenn die Controls bar ausgeblendet ist |
-| SCP, -> logger, Get SCP | Rufzeichenvorschläge aus MASTER.SCP; „-> logger“ schickt sie auch an den Logger |
+| SCP, -> logger, Get DB | Rufzeichenvorschläge ein/aus; „-> logger“ schickt sie auch an den Logger; Get DB lädt die eingeschalteten Datenbanken |
 | Logger: A / B / C / A+C / B+C | aus welchem Fenster der Text an den Logger geht |
 
 Kurze Erklärung der Schalter:
@@ -137,6 +139,33 @@ Kurze Erklärung der Schalter:
   auch selbst.
 - **UOS**: schaltet nach einem Leerzeichen auf Buchstaben zurück.
 - **SQ**: Squelch wie in MMTTY. Den Pegel stellt der Logger ein.
+
+### Settings → Callsign databases… (seit 0.10.0)
+
+Woher die blauen Rufzeichenvorschläge `(CALL)` kommen. Jede Quelle lässt sich
+einzeln einschalten, die eingeschalteten Listen werden zu einer
+zusammengeführt.
+
+<img src="docs/databaze.png" alt="Fenster Callsign databases" width="460">
+
+| Quelle | Was sie tut | Woher |
+|---|---|---|
+| **MASTER.SCP** | Rufzeichen aus Contest-Logs der letzten 2 Jahre (etwa 50 000) | supercheckpartial.com, neue Version 2× pro Woche |
+| **cty.dat** | Präfixprüfung: Kann das gelesene Wort überhaupt ein Rufzeichen sein (Form und existierendes Präfix)? Wenn ja, „korrigiert“ IonoTTY es vorsichtiger, denn es kann eine echte Station sein, die in den Listen fehlt | country-files.com (AD1C) |
+| **LoTW users** | ARRL-LoTW-Nutzer, die in den letzten N Tagen QSOs hochgeladen haben (Standard 730). Große Liste auch mit Nicht-Contestern, daher geringeres Gewicht als SCP | lotw.arrl.org, wöchentlich |
+| **Call history** | Datei für einen bestimmten Contest im N1MM-Format (z. B. `CQWWRTTY.txt`), Auswahl mit **Browse…** | N1MM+-Webseite → Downloads → Call History Files |
+
+- **Download** lädt eine Datei, **Download all enabled** alle eingeschalteten.
+  Die Dateien liegen neben der EXE (`MASTER.SCP`, `cty.dat`,
+  `lotw-user-activity.csv`). Schlägt ein Download fehl, bleibt die alte Datei.
+- **At start, offer to download files older than N days**: beim Start fragt
+  IonoTTY, ob eingeschaltete Dateien, die fehlen oder älter als N Tage sind
+  (Standard 7), heruntergeladen werden sollen.
+- Unter jeder Quelle: Anzahl gelesener Rufzeichen und Dateidatum, unten die
+  Gesamtzahl nach dem Zusammenführen.
+- **Settings → Download callsign databases** und die Taste **Get DB** laden
+  alle eingeschalteten Quellen.
+- Standard: MASTER.SCP und cty.dat ein, LoTW und Call history aus.
 
 ### Help
 - **About**: Version, (anklickbare) Links und Kontakt.
@@ -267,7 +296,7 @@ Rufzeichen doppelt anklickt und dann das Fenster löscht:
 
 ```
 Zeit     Datagramm (was auf UDP-Port 52060 ankommt)
-0,000 s  HELLO|IonoTTY 0.9.0↵           ← Programmstart / Send text ein
+0,000 s  HELLO|IonoTTY 0.10.0↵           ← Programmstart / Send text ein
 2,400 s  TXT|CQ ↵                       ← nach Leerzeichen, Leerzeichen bleibt
 2,550 s  TXT|TE↵                        ← 150 ms ohne Leerzeichen
 2,850 s  TXT|ST ↵
@@ -288,7 +317,7 @@ Test ohne DXLog: das Fenster in DXLog schließen und ausführen
 python -c "import socket;s=socket.socket(2,2);s.bind(('127.0.0.1',52060));[print(s.recv(2000)) for _ in iter(int,1)]"
 ```
 
-Ausgegeben wird z. B. `b'HELLO|IonoTTY 0.9.0\n'`, `b'TXT|CQ \n'` usw.
+Ausgegeben wird z. B. `b'HELLO|IonoTTY 0.10.0\n'`, `b'TXT|CQ \n'` usw.
 
 ### 8.2 Hauptdecoder von DXLog / N1MM (MMTTY-Schnittstelle)
 
@@ -375,6 +404,8 @@ erledigt sie selbst.
 | `ionotty.exe` | das Programm |
 | `ionotty.ini` | Einstellungen (neben der EXE) |
 | `MASTER.SCP` | Rufzeichenliste für Vorschläge (neben der EXE, optional) |
+| `cty.dat` | Länderpräfixe für die Rufzeichenprüfung (neben der EXE, optional) |
+| `lotw-user-activity.csv` | LoTW-Nutzer (neben der EXE, optional) |
 | `deeprtty.NOTICE` | Lizenz der DeepRTTY-Gewichte (MIT) |
 | `testhost.exe` | emulierter Logger zum Testen ohne N1MM/DXLog |
 | `decode_wav.exe` | dekodiert eine WAV-Datei von der Kommandozeile (`IONOTTY_DEC=A/B/C`) |

@@ -1,4 +1,4 @@
-# IonoTTY by OK2ZAW (0.9.0): RTTY for Windows with an MMTTY interface
+# IonoTTY by OK2ZAW (0.10.0): RTTY for Windows with an MMTTY interface
 
 IonoTTY takes audio from a sound card or over TCI, decodes RTTY and passes
 the text to a logger exactly like **MMTTY in remote mode**. A logger
@@ -11,7 +11,7 @@ over TCI.
 
 ## Download
 
-**[⬇ ionotty-0.9.0-win64.zip](https://github.com/ok2zaw/IonoTTY/raw/main/download/ionotty-0.9.0-win64.zip)**
+**[⬇ ionotty-0.10.0-win64.zip](https://github.com/ok2zaw/IonoTTY/raw/main/download/ionotty-0.10.0-win64.zip)**
 (Windows 64-bit, 17 MB): `ionotty.exe`, `decode_wav.exe`, `testhost.exe`,
 README and the user guides as PDF (Czech, English, German). Unzip it to e.g.
 `C:\IonoTTY\` and run `ionotty.exe`. For DXLog as the main decoder rename
@@ -51,8 +51,10 @@ troubleshooting and examples of the protocol traffic.
   (see below).
 - Spectrum with waterfall, zoom FFT for narrow spans, auto AGC scale and an
   MMTTY-style **XY tuning scope**.
-- Character colour shows decoder confidence; call suggestions from
-  **MASTER.SCP** shown as a blue `(CALL)`.
+- Character colour shows decoder confidence; call suggestions shown as a
+  blue `(CALL)` from merged **callsign databases**: MASTER.SCP, ARRL LoTW
+  users, an N1MM call history file, with a **cty.dat** prefix check. Updates
+  are offered at start-up (see below).
 - Compact window that can be shrunk to 300 × 200 pixels; in a narrow window
   the panes stack.
 - No installation: one EXE, settings in `ionotty.ini` next to it.
@@ -70,10 +72,31 @@ adjustable speed, shift and capture width, and passing CR/LF to the logger.
 1. Unzip `ionotty-X.Y.Z-win64.zip` into its own folder, e.g. `C:\IonoTTY\`.
 2. Run `ionotty.exe` on its own to check the audio
    (**Settings → Audio, TCI, TX…**), or let the logger start it.
-3. Optional: **Settings → Download MASTER.SCP** for call suggestions.
+3. At the first start IonoTTY offers to download the callsign databases
+   (MASTER.SCP, cty.dat) for call suggestions; choose the sources in
+   **Settings → Callsign databases…**.
 
 For SO2R run two copies from different folders, one with the Left channel
 and one with the Right channel.
+
+## Callsign databases (0.10.0)
+
+**Settings → Callsign databases…** chooses where the blue `(CALL)`
+suggestions come from. Every source is optional; the enabled lists are
+merged into one.
+
+| Source | Use | File / URL |
+|---|---|---|
+| MASTER.SCP | calls from contest logs, last 24 months (~50,000) | `MASTER.SCP`, supercheckpartial.com |
+| cty.dat | prefix check: a word that may be a real call (shape and prefix fit) is changed less readily | `cty.dat`, www.country-files.com/cty/cty.dat |
+| LoTW users | ARRL LoTW users with an upload in the last N days (default 730); weighs less than SCP | `lotw-user-activity.csv`, lotw.arrl.org |
+| Call history | one contest's N1MM call history file (e.g. `CQWWRTTY.txt`) | chosen with Browse… |
+
+The downloaded files live next to the EXE. At start-up IonoTTY asks whether
+to download enabled files that are missing or older than 7 days (both
+adjustable). Defaults: MASTER.SCP and cty.dat on, LoTW and call history off.
+
+<img src="docs/databaze.png" alt="Callsign databases window" width="460">
 
 ## Logger setup
 
@@ -298,7 +321,8 @@ The user guides are built with `python3 tools/build_navod.py --pdf`
 - `core/rtty_dec.c`: decoder (from IonoSpotter), plain C without dependencies
 - `core/front.c`: audio → complex baseband (mix to pair centre, FIR, decimation)
 - `core/spectrum.c`, `core/zoomfft.c`: FFT for the window and `arrayFFT`, zoom FFT
-- `core/words.c`: combining repeated words and MASTER.SCP suggestions by bit weights
+- `core/words.c`: combining repeated words and call suggestions by bit weights; the merged callsign list (SCP, call history, LoTW)
+- `core/cty.c`: cty.dat reader, prefix lookup and the “could be a call” check
 - `core/tx.c`: text → Baudot (TinyFSK rules) and AFSK modulator
 - `core/deep.c`: decoder C, audio → DeepRTTY windows and back to characters
 - `win/main.c`: Windows application, MMTTY interface and audio
@@ -326,6 +350,10 @@ shipped with the EXE).
 
 ## Changelog
 
+- **0.10.0:** callsign databases (Settings → Callsign databases…):
+  MASTER.SCP, cty.dat prefix check, ARRL LoTW users and an N1MM call
+  history file, merged for the call suggestions; download buttons and an
+  offer to update old files at start-up. “Get SCP” is now “Get DB”.
 - **0.9.0:** per-decoder UDP output (C, A, B each on its own port);
   DeepRTTY (C) is the default logger decoder, once also for older settings;
   when C cannot run, the logger gets A.

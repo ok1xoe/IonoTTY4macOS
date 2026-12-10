@@ -28,7 +28,7 @@ static int code_of(char c) {
 
 /* --- callsign list ---------------------------------------------------------- */
 
-typedef struct { char s[WMAX]; } Call;
+typedef struct { char s[WMAX]; unsigned char src; } Call;
 
 struct Scp {
   Call *v;
@@ -47,10 +47,11 @@ static Scp *scp_build(Call *v, int n) {
   Scp *s = calloc(1, sizeof *s);
   if (!s) { free(v); return NULL; }
   qsort(v, n, sizeof *v, cmp_call);
-  /* drop duplicates */
+  /* drop duplicates, keeping every list's bit */
   int k = 0;
   for (int i = 0; i < n; i++)
     if (!k || strcmp(v[k - 1].s, v[i].s)) v[k++] = v[i];
+    else v[k - 1].src |= v[i].src;
   s->v = v;
   s->n = k;
   for (int l = 0; l <= WMAX; l++) { s->start[l] = 0; s->end[l] = 0; }
@@ -74,34 +75,126 @@ static int norm_call(const char *in, char *out) {
   return n >= 3;
 }
 
-Scp *scp_load(const char *path) {
-  FILE *f = fopen(path, "r");
-  if (!f) return NULL;
-  int cap = 65536, n = 0;
-  Call *v = malloc(sizeof *v * cap);
+/* --- merged list ------------------------------------------------------------ */
+
+struct ScpBuild { Call *v; int n, cap; };
+
+ScpBuild *scpb_new(void) { return calloc(1, sizeof(ScpBuild)); }
+
+static int scpb_put(ScpBuild *b, const char *field, int src) {
+  Call c;
+  if (!norm_call(field, c.s)) return 0;
+  c.src = (unsigned char)src;
+  if (b->n == b->cap) {
+    const int nc = b->cap ? b->cap * 2 : 65536;
+    Call *nv = realloc(b->v, sizeof *nv * nc);
+    if (!nv) return 0;
+    b->v = nv;
+    b->cap = nc;
+  }
+  b->v[b->n++] = c;
+  return 1;
+}
+
+int scpb_add_scp(ScpBuild *b, const char *path) {
+  FILE *f = b ? fopen(path, "r") : NULL;
+  if (!f) return -1;
   char line[256];
-  while (v && fgets(line, sizeof line, f)) {
+  int n = 0;
+  while (fgets(line, sizeof line, f))
+    if (line[0] != '#') n += scpb_put(b, line, SCP_SRC_SCP);
+  fclose(f);
+  return n;
+}
+
+/* the field'th field of a ',' or ';' separated line, trimmed */
+static void field_of(const char *line, int field, char *out, int cap) {
+  const char *p = line;
+  for (int i = 0; i < field && p; i++) {
+    p += strcspn(p, ",;\r\n");
+    p = (*p == ',' || *p == ';') ? p + 1 : NULL;
+  }
+  out[0] = 0;
+  if (!p) return;
+  while (*p == ' ' || *p == '\t') p++;
+  int n = (int)strcspn(p, ",;\r\n");
+  while (n > 0 && (p[n - 1] == ' ' || p[n - 1] == '\t')) n--;
+  if (n > cap - 1) n = cap - 1;
+  memcpy(out, p, (size_t)n);
+  out[n] = 0;
+}
+
+static int ieq(const char *a, const char *b) {
+  for (; *a && *b; a++, b++) if (toupper((unsigned char)*a) != toupper((unsigned char)*b)) return 0;
+  return *a == *b;
+}
+
+int scpb_add_history(ScpBuild *b, const char *path) {
+  FILE *f = b ? fopen(path, "r") : NULL;
+  if (!f) return -1;
+  char line[1024], fld[64];
+  int n = 0, col = 0;
+  while (fgets(line, sizeof line, f)) {
     if (line[0] == '#') continue;
-    Call c;
-    if (!norm_call(line, c.s)) continue;
-    if (n == cap) {
-      cap *= 2;
-      Call *nv = realloc(v, sizeof *v * cap);
-      if (!nv) break;
-      v = nv;
+    if (line[0] == '!' && line[1] == '!') {
+      field_of(line, 0, fld, sizeof fld);
+      if (ieq(fld, "!!Order!!"))
+        for (int i = 1; i < 64; i++) {
+          field_of(line, i, fld, sizeof fld);
+          if (ieq(fld, "Call")) { col = i - 1; break; }
+        }
+      continue;
     }
-    v[n++] = c;
+    field_of(line, col, fld, sizeof fld);
+    n += scpb_put(b, fld, SCP_SRC_HIST);
   }
   fclose(f);
+  return n;
+}
+
+int scpb_add_lotw(ScpBuild *b, const char *path, const char *since) {
+  FILE *f = b ? fopen(path, "r") : NULL;
+  if (!f) return -1;
+  char line[256], call[64], date[32];
+  int n = 0;
+  while (fgets(line, sizeof line, f)) {
+    field_of(line, 0, call, sizeof call);
+    if (since && *since) {
+      field_of(line, 1, date, sizeof date);
+      if (strcmp(date, since) < 0) continue;
+    }
+    n += scpb_put(b, call, SCP_SRC_LOTW);
+  }
+  fclose(f);
+  return n;
+}
+
+Scp *scpb_finish(ScpBuild *b) {
+  if (!b) return NULL;
+  Call *v = b->v;
+  const int n = b->n;
+  free(b);
   if (!v || !n) { free(v); return NULL; }
   return scp_build(v, n);
+}
+
+int scp_count_src(const Scp *s, int src) {
+  int k = 0;
+  for (int i = 0; s && i < s->n; i++) k += (s->v[i].src & src) != 0;
+  return k;
+}
+
+Scp *scp_load(const char *path) {
+  ScpBuild *b = scpb_new();
+  if (scpb_add_scp(b, path) <= 0) { free(b ? b->v : NULL); free(b); return NULL; }
+  return scpb_finish(b);
 }
 
 Scp *scp_from_list(const char *const *calls, int n) {
   Call *v = malloc(sizeof *v * (n ? n : 1));
   int k = 0;
   for (int i = 0; v && i < n; i++)
-    if (norm_call(calls[i], v[k].s)) k++;
+    if (norm_call(calls[i], v[k].s)) v[k++].src = SCP_SRC_SCP;
   return scp_build(v, k);
 }
 
@@ -115,7 +208,7 @@ int scp_has(const Scp *s, const char *call) {
   while (lo <= hi) {
     const int m = (lo + hi) / 2;
     const int c = strcmp(s->v[m].s, call);
-    if (!c) return 1;
+    if (!c) return s->v[m].src ? s->v[m].src : SCP_SRC_SCP;
     if (c < 0) lo = m + 1; else hi = m - 1;
   }
   return 0;
@@ -134,6 +227,7 @@ typedef struct { RttyChar ch[WMAX]; int n; } Word;
 struct Words {
   WordsParams p;
   const Scp  *scp;
+  const Cty  *cty;
   Word        cur;
   Word        hist[HIST];
   int         nhist, hpos;
@@ -148,6 +242,8 @@ Words *words_new(const WordsParams *p, const Scp *scp) {
 }
 
 void words_free(Words *w) { free(w); }
+
+void words_set_cty(Words *w, const Cty *cty) { if (w) w->cty = cty; }
 
 static void word_text(const RttyChar *ch, int n, char *out) {
   for (int i = 0; i < n; i++) out[i] = ch[i].c;
@@ -251,7 +347,9 @@ int words_feed(Words *w, const RttyChar *c, char *sugg, int cap, char *why) {
     double b1 = 1e30, b2 = 1e30;
     const Scp *s = w->scp;
     for (int i = s->start[cur.n]; i < s->end[cur.n]; i++) {
-      const double cst = cost_of((const float (*)[5])llr, cur.n, s->v[i].s);
+      double cst = cost_of((const float (*)[5])llr, cur.n, s->v[i].s);
+      /* LoTW alone: many calls never heard in a contest, so a weaker hint */
+      if (s->v[i].src == SCP_SRC_LOTW) cst += w->p.weak_cost;
       if (cst < b1) { b2 = b1; b1 = cst; strcpy(best, s->v[i].s); }
       else if (cst < b2) b2 = cst;
     }
@@ -270,7 +368,11 @@ int words_feed(Words *w, const RttyChar *c, char *sugg, int cap, char *why) {
       }
       if (w->p.max_diff > 0 && nd > w->p.max_diff) best[0] = 0;
     }
-    if (!(best[0] && b1 <= w->p.max_cost && b2 - b1 >= w->p.margin)) best[0] = 0;
+    /* the word read may be a real call missing from the lists: then it
+     * takes more to change it */
+    double margin = w->p.margin;
+    if (w->cty && cty_plausible(w->cty, text)) margin += w->p.valid_margin;
+    if (!(best[0] && b1 <= w->p.max_cost && b2 - b1 >= margin)) best[0] = 0;
   }
 
   const char *out = NULL;

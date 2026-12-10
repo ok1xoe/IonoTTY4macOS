@@ -1,6 +1,6 @@
 # IonoTTY by OK2ZAW: návod
 
-Verze programu 0.9.0. Návod popisuje, co IonoTTY umí, jak ho zapojit
+Verze programu 0.10.0. Návod popisuje, co IonoTTY umí, jak ho zapojit
 s loggerem a rádiem, a na konci ukazuje, jak vypadá komunikace s okny
 DXLogu a s krabičkou EasyFSK/TinyFSK.
 
@@ -29,8 +29,10 @@ Licence je GPL-3.0-or-later, váhy sítě MIT (soubor `deeprtty.NOTICE`).
    potřeba.
 3. Nastavení se ukládá do `ionotty.ini` vedle EXE. Platí to i tehdy, když
    EXE přejmenujete (např. na `mmtty.exe` pro DXLog).
-4. Volitelně: **Settings → Download MASTER.SCP** stáhne seznam značek pro
-   návrhy značek (SCP). Soubor se uloží vedle EXE.
+4. Při prvním spuštění se IonoTTY zeptá, zda stáhnout databáze značek
+   (MASTER.SCP a cty.dat) pro návrhy značek. Soubory se uloží vedle EXE.
+   Které databáze použít, se nastavuje v **Settings → Callsign databases…**
+   (kapitola 4).
 
 Při SO2R spusťte dvě kopie z různých složek: jednu s kanálem Left a druhou
 s kanálem Right.
@@ -62,7 +64,7 @@ Odshora dolů:
 Okno jde zmenšit až na 300 × 200 bodů. V úzkém okně jsou dekodéry pod sebou.
 
 Barva znaku v okně ukazuje jistotu dekodéru: černá je jistý znak, šedá
-nejistý. **Modrá značka v závorce** (např. `(OK2ZAW)`) je návrh z MASTER.SCP.
+nejistý. **Modrá značka v závorce** (např. `(OK2ZAW)`) je návrh ze sloučených databází značek (MASTER.SCP, LoTW, call history).
 Hnědě se v okně A ukazuje odvysílaný text.
 
 **Dvojklik na značku** v kterémkoli okně ji pošle do okna DXLogu (`CALL|…`,
@@ -114,7 +116,7 @@ Vypnutý dekodér zmizí i se svým oknem.
 | DXLog UDP | Send text (zap./vyp.), IP adresa a port okna v DXLogu |
 | Per decoder UDP | C, A, B: každý dekodér posílá svůj vlastní text na svůj port (výchozí 52061, 52062, 52063, vypnuto) |
 | AFC, Rev, UOS, SQ, WF | jsou zde, když je skrytý Controls bar |
-| SCP, -> logger, Get SCP | návrhy značek z MASTER.SCP; „-> logger“ je pošle i loggeru |
+| SCP, -> logger, Get DB | návrhy značek (zapnout/vypnout); „-> logger“ je pošle i loggeru; Get DB stáhne zapnuté databáze |
 | Logger: A / B / C / A+C / B+C | z kterého okna jde text do loggeru |
 
 Krátké vysvětlení přepínačů:
@@ -123,6 +125,32 @@ Krátké vysvětlení přepínačů:
 - **Rev**: prohodí mark a space. Polaritu ale IonoTTY rozpozná i sám.
 - **UOS**: po mezeře se vrací do písmen.
 - **SQ**: squelch jako v MMTTY. Úroveň nastavuje logger.
+
+### Settings → Callsign databases… (od 0.10.0)
+
+Odkud se berou modré návrhy značek `(CALL)`. Každý zdroj jde zapnout zvlášť,
+zapnuté seznamy se sloučí do jednoho.
+
+<img src="docs/databaze.png" alt="Okno Callsign databases" width="460">
+
+| Zdroj | Co dělá | Odkud |
+|---|---|---|
+| **MASTER.SCP** | značky z deníků ze závodů za poslední 2 roky (asi 50 000) | supercheckpartial.com, nová verze 2× týdně |
+| **cty.dat** | kontrola prefixu: je přečtené slovo vůbec možná značka (tvar a existující prefix)? Když ano, IonoTTY ho „opravuje“ opatrněji, protože to může být skutečná stanice, která v seznamech chybí | country-files.com (AD1C) |
+| **LoTW users** | uživatelé ARRL LoTW, kteří nahráli QSO za posledních N dní (výchozí 730). Velký seznam i stanic mimo závody, proto má menší váhu než SCP | lotw.arrl.org, týdně |
+| **Call history** | soubor pro konkrétní závod ve formátu N1MM (např. `CQWWRTTY.txt`), vyberte ho tlačítkem **Browse…** | stránka N1MM+ → Downloads → Call History Files |
+
+- Tlačítka **Download** stáhnou jeden soubor, **Download all enabled** všechny
+  zapnuté. Soubory se ukládají vedle EXE (`MASTER.SCP`, `cty.dat`,
+  `lotw-user-activity.csv`). Když stažení selže, zůstane starý soubor.
+- **At start, offer to download files older than N days**: při spuštění se
+  IonoTTY zeptá, zda stáhnout zapnuté soubory, které chybí nebo jsou starší
+  než N dní (výchozí 7).
+- Pod každým zdrojem je počet načtených značek a datum souboru, dole celkový
+  počet po sloučení.
+- **Settings → Download callsign databases** a tlačítko **Get DB** stáhnou
+  všechny zapnuté zdroje.
+- Výchozí nastavení: MASTER.SCP a cty.dat zapnuté, LoTW a call history vypnuté.
 
 ### Help
 - **About**: verze, odkazy (klikací) a kontakt.
@@ -241,7 +269,7 @@ na značku a pak smaže okno:
 
 ```
 čas      datagram (co přijde na UDP port 52060)
-0,000 s  HELLO|IonoTTY 0.9.0↵           ← start programu / zapnutí Send text
+0,000 s  HELLO|IonoTTY 0.10.0↵           ← start programu / zapnutí Send text
 2,400 s  TXT|CQ ↵                       ← po mezeře, mezera zůstává
 2,550 s  TXT|TE↵                        ← 150 ms bez mezery
 2,850 s  TXT|ST ↵
@@ -261,7 +289,7 @@ Kontrola bez DXLogu: zavřete okno v DXLogu a spusťte
 python -c "import socket;s=socket.socket(2,2);s.bind(('127.0.0.1',52060));[print(s.recv(2000)) for _ in iter(int,1)]"
 ```
 
-Vypíše se např. `b'HELLO|IonoTTY 0.9.0\n'`, `b'TXT|CQ \n'` a tak dále.
+Vypíše se např. `b'HELLO|IonoTTY 0.10.0\n'`, `b'TXT|CQ \n'` a tak dále.
 
 ### 8.2 Hlavní dekodér DXLogu / N1MM (rozhraní MMTTY)
 
@@ -342,6 +370,8 @@ Přepínání LTRS/FIGS a 1,5 stop bitu řeší sama.
 | `ionotty.exe` | program |
 | `ionotty.ini` | nastavení (vedle EXE) |
 | `MASTER.SCP` | seznam značek pro návrhy (vedle EXE, volitelné) |
+| `cty.dat` | prefixy zemí pro kontrolu značek (vedle EXE, volitelné) |
+| `lotw-user-activity.csv` | uživatelé LoTW (vedle EXE, volitelné) |
 | `deeprtty.NOTICE` | licence vah DeepRTTY (MIT) |
 | `testhost.exe` | emulovaný logger pro zkoušku bez N1MM/DXLog |
 | `decode_wav.exe` | dekóduje WAV soubor z příkazové řádky (`IONOTTY_DEC=A/B/C`) |

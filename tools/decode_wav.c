@@ -65,16 +65,29 @@ int main(int argc, char **argv) {
   }
   RttyDec *d = rtty_new(&p);
   /* IONOTTY_SCP=file: callsign list; IONOTTY_TEXT=raw|annot|apply */
-  Scp *scp = getenv("IONOTTY_SCP") ? scp_load(getenv("IONOTTY_SCP")) : NULL;
+  /* 0.10.0: IONOTTY_HIST=N1MM call history, IONOTTY_LOTW=csv (+ IONOTTY_LOTW_SINCE),
+   * merged with IONOTTY_SCP; IONOTTY_CTY=cty.dat */
+  Scp *scp = NULL;
+  if (getenv("IONOTTY_SCP") || getenv("IONOTTY_HIST") || getenv("IONOTTY_LOTW")) {
+    ScpBuild *sb = scpb_new();
+    if (getenv("IONOTTY_SCP")) scpb_add_scp(sb, getenv("IONOTTY_SCP"));
+    if (getenv("IONOTTY_HIST")) scpb_add_history(sb, getenv("IONOTTY_HIST"));
+    if (getenv("IONOTTY_LOTW")) scpb_add_lotw(sb, getenv("IONOTTY_LOTW"), getenv("IONOTTY_LOTW_SINCE"));
+    scp = scpb_finish(sb);
+  }
+  Cty *cty = getenv("IONOTTY_CTY") ? cty_load(getenv("IONOTTY_CTY")) : NULL;
   const char *tm = getenv("IONOTTY_TEXT") ? getenv("IONOTTY_TEXT") : "raw";
-  WordsParams wp = { 8.0, 6.0, 1, 0, 1, 4, 6.0 };
-  if (dec_b) { wp.max_cost = 4.0; wp.margin = 3.0; wp.max_char_cost = 3.0; }
+  WordsParams wp = { 8.0, 6.0, 1, 0, 1, 4, 6.0, 2.0, 2.0 };
+  if (dec_b) { wp.max_cost = 4.0; wp.margin = 3.0; wp.max_char_cost = 3.0; wp.weak_cost = 1.0; wp.valid_margin = 1.0; }
+  if (getenv("IONOTTY_WWEAK")) wp.weak_cost = atof(getenv("IONOTTY_WWEAK"));
+  if (getenv("IONOTTY_WVALID")) wp.valid_margin = atof(getenv("IONOTTY_WVALID"));
   if (getenv("IONOTTY_WDIFF")) wp.max_diff = atoi(getenv("IONOTTY_WDIFF"));
   if (getenv("IONOTTY_WCHAR")) wp.max_char_cost = atof(getenv("IONOTTY_WCHAR"));
   if (getenv("IONOTTY_WCOST")) wp.max_cost = atof(getenv("IONOTTY_WCOST"));
   if (getenv("IONOTTY_WMARGIN")) wp.margin = atof(getenv("IONOTTY_WMARGIN"));
   if (getenv("IONOTTY_WREPEAT")) wp.repeat = atoi(getenv("IONOTTY_WREPEAT"));
   Words *w = words_new(&wp, scp);
+  words_set_cty(w, cty);
 #ifdef IONOTTY_DEEP
   /* IONOTTY_DEC=C: decoder C (DeepRTTY); IONOTTY_DEEP_HOP s, IONOTTY_DEEP_MINP */
   if (getenv("IONOTTY_DEC") && (getenv("IONOTTY_DEC")[0] | 32) == 'c') {

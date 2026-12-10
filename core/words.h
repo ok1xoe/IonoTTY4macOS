@@ -11,6 +11,7 @@
 #define RTTY_WORDS_H
 
 #include "rtty_dec.h"
+#include "cty.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,8 +23,29 @@ typedef struct Scp Scp;
 Scp  *scp_load(const char *path);
 Scp  *scp_from_list(const char *const *calls, int n);
 int   scp_count(const Scp *s);
+/* 0 when the call is not in the list, else where it came from (SCP_SRC_*) */
 int   scp_has(const Scp *s, const char *call);
 void  scp_free(Scp *s);
+
+/* 0.10.0: one list merged from several callsign databases. Each call keeps
+ * the bits of the lists it was found in. */
+enum { SCP_SRC_SCP = 1,    /* MASTER.SCP (Super Check Partial)              */
+       SCP_SRC_HIST = 2,   /* a call history file (N1MM format)            */
+       SCP_SRC_LOTW = 4 }; /* ARRL LoTW users (lotw-user-activity.csv)     */
+typedef struct ScpBuild ScpBuild;
+ScpBuild *scpb_new(void);
+/* Each returns the calls read, −1 when the file can't be opened. */
+int   scpb_add_scp(ScpBuild *b, const char *path);
+/* N1MM call history: "!!Order!!,Call,Name,…" picks the Call column (else
+ * the first), '#' lines are comments, ',' or ';' between fields. */
+int   scpb_add_history(ScpBuild *b, const char *path);
+/* "CALL,YYYY-MM-DD,HH:MM:SS"; only uploads on or after `since`
+ * ("YYYY-MM-DD", NULL = all). */
+int   scpb_add_lotw(ScpBuild *b, const char *path, const char *since);
+/* The merged list (b is freed); NULL when no call was added. */
+Scp  *scpb_finish(ScpBuild *b);
+/* calls that carry the bit src */
+int   scp_count_src(const Scp *s, int src);
 
 typedef struct Words Words;
 
@@ -37,10 +59,16 @@ typedef struct {
   int    max_diff;       /* most characters a suggestion may change (0 = any) */
   int    min_len;        /* shortest word looked up                          */
   double max_char_cost;  /* most bit evidence against any one changed char   */
+  /* 0.10.0 */
+  double weak_cost;      /* added to a candidate known only from LoTW         */
+  double valid_margin;   /* more margin when the word read is itself a likely
+                          * call by cty.dat (a real call not in the lists)   */
 } WordsParams;
 
 Words *words_new(const WordsParams *p, const Scp *scp /* may be NULL */);
 void   words_free(Words *w);
+/* cty.dat for the check above (may be NULL; not owned) */
+void   words_set_cty(Words *w, const Cty *cty);
 
 /* Feed one character. When it ends a word (space, CR, LF) and there is a
  * suggestion for that word, it is written to sugg (NUL-terminated, at most
