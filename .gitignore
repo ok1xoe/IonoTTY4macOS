@@ -7,3 +7,4 @@ ionotty.ini
 !download/*.zip
 .build/
 __pycache__/
+.DS_Store
