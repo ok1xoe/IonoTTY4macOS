@@ -6,3 +6,4 @@ build/
 ionotty.ini
 !download/*.zip
 .build/
+__pycache__/

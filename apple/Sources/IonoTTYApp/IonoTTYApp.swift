@@ -17,7 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // `swift run` has no bundle: still a normal application with a window and a menu.
         NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
+        // `--background` (screenshots, scripted checks) leaves the keyboard where it is.
+        if !CommandLine.arguments.contains("--background") { NSApp.activate() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
