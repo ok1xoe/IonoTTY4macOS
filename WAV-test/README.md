@@ -41,7 +41,45 @@ Generátor sad: `tools/gen_testset.py`.
 | B: ATC + Bayes | 64 / 270 (24 %) | 35 / 108 (32 %) | 46,0 % |
 | C: DeepRTTY | 179 / 270 (66 %) | 75 / 108 (69 %) | 14,4 % |
 
-### Značky s návrhy ze seznamu
+## Srovnání s výsledky původní aplikace
+
+Jan OK2ZAW zveřejnil výsledky svých dekodérů na stejných sadách v `set1/rttyx-score.txt`,
+`set2/rttyx-score.txt` a v historii verzí IonoTTY (tehdy RTTYX). **Výsledky pro MMTTY, GRITTY ani 2Tone
+v projektu nejsou**, `CTIMNE.md` jen popisuje, jak je na těchto sadách změřit.
+
+### Dekodéry A a B
+
+Hodnoty autora: verze 0.4.0 (sloupce `rttyx04a` a `rttyx04b`).
+
+| Sada | Dekodér | Značky autor | Značky macOS | Čísla autor | Čísla macOS | CER autor | CER macOS | Nahrávek se stejným počtem značek |
+|---|---|---|---|---|---|---|---|---|
+| 1 | A | 195/220 | 195/220 | 80/88 | 80/88 | 13,0 % | 12,5 % | 22 z 22 |
+| 1 | B | 178/220 | 178/220 | 81/88 | 81/88 | 17,5 % | 17,0 % | 22 z 22 |
+| 2 | A | 64/270 | 64/270 | 33/108 | 33/108 | 49,8 % | 49,0 % | 27 z 27 |
+| 2 | B | 64/270 | 64/270 | 35/108 | 35/108 | 45,5 % | 46,0 % | 27 z 27 |
+
+Značky i čísla spojení vycházejí v součtu stejně. Malý rozdíl je jen v chybovosti znaků; od verze 0.4.0
+se původní program dál vyvíjel (verze 0.10.0 je základem macOS aplikace).
+
+### Dekodér C a kombinace dekodérů
+
+| Ukazatel (značky) | Autor | macOS |
+|---|---|---|
+| C, sada 2 | 179/270 | 179/270 |
+| A nebo B, sada 1 | 204/220 | 204/220 |
+| A nebo B, sada 2 | 80/270 | 80/270 |
+| A, B nebo C, sada 2 | neuvedeno | 180/270 |
+
+„A nebo B“ znamená, že značku přečetl správně aspoň jeden z dekodérů.
+
+### Jak se dekodéry vyvíjely (značky, podle autora)
+
+| Verze | 0.1 | 0.2 | 0.3 | 0.4 A | 0.4 B | C (od 0.6) |
+|---|---|---|---|---|---|---|
+| Sada 1 | 158/220 | 166/220 | 195/220 | 195/220 | 178/220 | neuvedeno |
+| Sada 2 | 31/270 | 58/270 | 64/270 | 64/270 | 64/270 | 179/270 |
+
+## Značky s návrhy ze seznamu
 
 Dekodéry A a B ukazují za slovem modrý návrh `(CALL)` ze seznamu značek. Tady se počítá i značka,
 která je správně jen v návrhu. Seznam je `TEST.SCP` dané sady, který hledané značky obsahuje,
@@ -52,7 +90,7 @@ takže je to horní odhad proti skutečnému MASTER.SCP.
 | 1 | 195 / 220 (89 %) | 196 / 220 (89 %) | 178 / 220 (81 %) | 179 / 220 (81 %) |
 | 2 | 64 / 270 (24 %) | 74 / 270 (27 %) | 64 / 270 (24 %) | 70 / 270 (26 %) |
 
-### Sada 1 po nahrávkách
+## Sada 1 po nahrávkách
 
 V buňce: **značky · čísla · CER**.
 
@@ -81,7 +119,7 @@ V buňce: **značky · čísla · CER**.
 | 21 | +6 dB, shift 850 Hz | 10/10 · 4/4 · 8 % | 9/10 · 4/4 · 12 % | — |
 | 22 | +6 dB, obrácená polarita | 10/10 · 4/4 · 10 % | 8/10 · 4/4 · 14 % | 10/10 · 4/4 · 0 % |
 
-### Sada 2 po nahrávkách
+## Sada 2 po nahrávkách
 
 V buňce: **značky · čísla · CER**.
 

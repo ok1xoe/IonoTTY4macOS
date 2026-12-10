@@ -8,10 +8,12 @@ Scored as tools/score.py. GPL-3.0-or-later."""
 import csv
 import datetime
 import os
+import re
 import sys
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from score import score
+from score import score, tokens
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "WAV-test")
 DECODERS = [("a", "A: ML"), ("b", "B: ATC + Bayes"), ("c", "C: DeepRTTY")]
@@ -56,6 +58,79 @@ def summary(title, rows, decoders):
         calls, nrs, cer, _ = total(rows, d)
         lines.append(f"| {label} | {ratio(calls)} | {ratio(nrs)} | {100 * cer:.1f} % |".replace(".", ","))
     return lines + [""]
+
+
+def author(name):
+    """rttyx-score.txt of the Windows original: {version: (calls, nrs, cer)} and the calls of each file"""
+    text = read(os.path.join(ROOT, name, "rttyx-score.txt")).splitlines()
+    versions = text[0].split()[1:]
+    files, totals = {}, {}
+    for line in text[1:]:
+        cells = re.findall(r"([\d.]+)%\s+(\d+)/(\d+)\s+(\d+)/(\d+)", line)
+        if line.startswith("TOTAL"):
+            cells = re.findall(r"([\d.]+)%\s+(\d+)/(\d+)\s+(\d+)/(\d+)", line)
+            totals = {v: ((int(c[1]), int(c[2])), (int(c[3]), int(c[4])), float(c[0])) for v, c in zip(versions, cells)}
+        else:
+            files[line.split()[0]] = {v: int(c[1]) for v, c in zip(versions, cells)}
+    return totals, files
+
+
+def either(out, name, decoders):
+    """calls that at least one of the decoders copied, over the files all of them can do"""
+    hit = all_calls = 0
+    for ref in sorted(os.listdir(os.path.join(out, name))):
+        if not ref.endswith("." + decoders[-1] + ".txt"):
+            continue
+        base = ref[: -len(decoders[-1]) - 5]
+        want = Counter(tokens(read(os.path.join(ROOT, name, base + ".txt")), "call"))
+        got = [Counter(tokens(read(os.path.join(out, name, f"{base}.{d}.txt")), "call")) for d in decoders]
+        hit += sum(min(n, max(g[t] for g in got)) for t, n in want.items())
+        all_calls += sum(want.values())
+    return hit, all_calls
+
+
+def comparison(out, sets):
+    lines = ["## Srovnání s výsledky původní aplikace", "",
+             "Jan OK2ZAW zveřejnil výsledky svých dekodérů na stejných sadách v `set1/rttyx-score.txt`,",
+             "`set2/rttyx-score.txt` a v historii verzí IonoTTY (tehdy RTTYX). **Výsledky pro MMTTY, GRITTY ani 2Tone",
+             "v projektu nejsou**, `CTIMNE.md` jen popisuje, jak je na těchto sadách změřit.", "",
+             "### Dekodéry A a B", "",
+             "Hodnoty autora: verze 0.4.0 (sloupce `rttyx04a` a `rttyx04b`).", "",
+             "| Sada | Dekodér | Značky autor | Značky macOS | Čísla autor | Čísla macOS | CER autor | CER macOS | Nahrávek se stejným počtem značek |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for number, (name, rows) in enumerate(sets, 1):
+        totals, files = author(name)
+        for d, label, column in (("a", "A", "rttyx04a"), ("b", "B", "rttyx04b")):
+            calls, nrs, cer, _ = total(rows, d)
+            a_calls, a_nrs, a_cer = totals[column]
+            same = sum(res[d]["call"][0] == files[base][column] for base, _, res in rows)
+            lines.append(f"| {number} | {label} | {a_calls[0]}/{a_calls[1]} | {calls[0]}/{calls[1]} | "
+                         f"{a_nrs[0]}/{a_nrs[1]} | {nrs[0]}/{nrs[1]} | {comma(a_cer)} % | {comma(100 * cer)} % | "
+                         f"{same} z {len(rows)} |")
+    e1, e2 = either(out, "set1", ["a", "b"]), either(out, "set2", ["a", "b"])
+    c2 = total(sets[1][1], "c")[0]
+    three = either(out, "set2", ["a", "b", "c"])
+    lines += ["",
+              "Značky i čísla spojení vycházejí v součtu stejně. Malý rozdíl je jen v chybovosti znaků; od verze 0.4.0",
+              "se původní program dál vyvíjel (verze 0.10.0 je základem macOS aplikace).", "",
+              "### Dekodér C a kombinace dekodérů", "",
+              "| Ukazatel (značky) | Autor | macOS |", "|---|---|---|",
+              f"| C, sada 2 | 179/270 | {c2[0]}/{c2[1]} |",
+              f"| A nebo B, sada 1 | 204/220 | {e1[0]}/{e1[1]} |",
+              f"| A nebo B, sada 2 | 80/270 | {e2[0]}/{e2[1]} |",
+              f"| A, B nebo C, sada 2 | neuvedeno | {three[0]}/{three[1]} |", "",
+              "„A nebo B“ znamená, že značku přečetl správně aspoň jeden z dekodérů.", "",
+              "### Jak se dekodéry vyvíjely (značky, podle autora)", "",
+              "| Verze | 0.1 | 0.2 | 0.3 | 0.4 A | 0.4 B | C (od 0.6) |", "|---|---|---|---|---|---|---|"]
+    for number, (name, _) in enumerate(sets, 1):
+        totals, _files = author(name)
+        cells = [f"{totals[v][0][0]}/{totals[v][0][1]}" for v in ("rttyx", "rttyx02", "rttyx03", "rttyx04a", "rttyx04b")]
+        lines.append(f"| Sada {number} | " + " | ".join(cells) + f" | {'neuvedeno' if number == 1 else '179/270'} |")
+    return lines + [""]
+
+
+def comma(x):
+    return f"{x:.1f}".replace(".", ",")
 
 
 def condition(m):
@@ -111,16 +186,17 @@ def main():
     md += summary("Sada 1, všech 22 nahrávek", set1, DECODERS[:2])
     md += summary(f"Sada 1, {len(deep1)} nahrávek 45,45 Bd / 170 Hz (srovnání všech tří)", deep1, DECODERS)
     md += summary("Sada 2, všech 27 nahrávek (slabé signály, −6 až −10 dB)", set2, DECODERS)
-    md += ["### Značky s návrhy ze seznamu", "",
+    md += comparison(out, [("set1", set1), ("set2", set2)])
+    md += ["## Značky s návrhy ze seznamu", "",
            "Dekodéry A a B ukazují za slovem modrý návrh `(CALL)` ze seznamu značek. Tady se počítá i značka,",
            "která je správně jen v návrhu. Seznam je `TEST.SCP` dané sady, který hledané značky obsahuje,",
            "takže je to horní odhad proti skutečnému MASTER.SCP.", "",
            "| Sada | A bez návrhů | A s návrhy | B bez návrhů | B s návrhy |", "|---|---|---|---|---|"]
     for label, rows in (("1", set1), ("2", set2)):
         md.append(f"| {label} | " + " | ".join(ratio(total(rows, d)[0]) for d in ("a", "as", "b", "bs")) + " |")
-    md += ["", "### Sada 1 po nahrávkách", "", "V buňce: **značky · čísla · CER**.", ""]
+    md += ["", "## Sada 1 po nahrávkách", "", "V buňce: **značky · čísla · CER**.", ""]
     md += detail(set1)
-    md += ["### Sada 2 po nahrávkách", "", "V buňce: **značky · čísla · CER**.", ""]
+    md += ["## Sada 2 po nahrávkách", "", "V buňce: **značky · čísla · CER**.", ""]
     md += detail(set2)
     md += ["## Jak měření zopakovat", "", "```sh",
            "IONOTTY_BENCH=/tmp/bench swift test -c release --filter benchmarkTestSets",
