@@ -61,6 +61,9 @@ Callsigns copied without an error on the test recordings:
 The counts are the same as the author published for the Windows version. The conclusion, the comparison and the
 tables per recording are in [WAV-test/README.md](WAV-test/README.md).
 
+On 21 minutes of real contest audio every decoder copied the call of all 8 stations worked; C also got all 8
+exchanges (fldigi 7, A and B 6, RYRY 5).
+
 ## Not there yet
 
 TCI, FSK through EasyFSK/TinyFSK, a window in MacContestLogger and an iPad application. The
