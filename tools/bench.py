@@ -92,8 +92,8 @@ def either(out, name, decoders):
 def comparison(out, sets):
     lines = ["## Comparison with the original application", "",
              "Jan OK2ZAW published the results of his decoders on the same sets in `set1/rttyx-score.txt`,",
-             "`set2/rttyx-score.txt` and in the version history of IonoTTY (then RTTYX). **There are no results for MMTTY,",
-             "GRITTY or 2Tone in the project**, `NOTES.md` only describes how to measure them on these sets.", "",
+             "`set2/rttyx-score.txt` and in the version history of IonoTTY (then RTTYX). The author gives no results of",
+             "other programs; for RYRY (the MMTTY engine) and fldigi see below.", "",
              "### Decoders A and B", "",
              "The author's values: version 0.4.0 (columns `rttyx04a` and `rttyx04b`).", "",
              "| Set | Decoder | Calls author | Calls macOS | Numbers author | Numbers macOS | CER author | CER macOS | Recordings with the same number of calls |",
@@ -146,9 +146,31 @@ def conclusion(deep1, set2):
             "- So the logger is best fed from C (the default). A and B are quicker (C is about 1.5 s late) and the only",
             "  ones for 50 and 75 Bd and 850 Hz shift.", "",
             "**Limits of the comparison:** the author's figures for A and B are from version 0.4.0, for C from the",
-            "description of a later one; the Windows program was not run side by side. The recordings are synthetic and",
-            "the application has not been tried on the air yet. There is no comparison with MMTTY, GRITTY and 2Tone,",
-            "as their results are not available.", ""]
+            "description of a later one; the Windows program was not run side by side. The test sets are synthetic. Real",
+            "traffic and the comparison with other programs (RYRY, which uses the MMTTY engine, and fldigi) are below.", ""]
+
+
+OTHERS = [("a", "IonoTTY A"), ("b", "IonoTTY B"), ("c", "IonoTTY C"), ("ryry", "RYRY"), ("fldigi", "fldigi")]
+
+
+def programs(out, sets):
+    """IonoTTY against the outputs of other programs kept in WAV-test/others/<set>/NN_name.<program>.txt"""
+    lines = ["## Comparison with RYRY and fldigi", "",
+             "The same recordings decoded by [RYRY](https://ok1xoe.dev/ryry/) 1.0 (the MMTTY engine, `rtty-tool decode`,",
+             "AFC and unshift-on-space on, squelch off) and by [fldigi](http://www.w1hkj.com/) 4.2.11 (played in real time",
+             "through a virtual audio cable, AFC on, squelch off). Their copy is in `others/`.", ""]
+    for name, rows, title in sets:
+        for d, _ in OTHERS[3:]:
+            for base, _m, res in rows:
+                ref = read(os.path.join(ROOT, name, base + ".txt"))
+                res[d] = score(ref, read(os.path.join(ROOT, "others", name, f"{base}.{d}.txt")))
+        lines += [f"**{title}**", "",
+                  "| Program, decoder | Callsigns | Serial numbers | Character error rate (CER) |", "|---|---|---|---|"]
+        for d, label in OTHERS:
+            calls, nrs, cer, _n = total(rows, d)
+            lines.append(f"| {label} | {ratio(calls)} | {ratio(nrs)} | {100 * cer:.1f} % |")
+        lines.append("")
+    return lines
 
 
 def comma(x):
@@ -210,6 +232,11 @@ def main():
     md += summary(f"Set 1, the {len(deep1)} recordings at 45.45 Bd / 170 Hz (all three compared)", deep1, DECODERS)
     md += summary("Set 2, all 27 recordings (weak signals, −6 to −10 dB)", set2, DECODERS)
     md += comparison(out, [("set1", set1), ("set2", set2)])
+    md += programs(out, [("set1", deep1, f"Set 1, the {len(deep1)} recordings at 45.45 Bd / 170 Hz"),
+                         ("set2", set2, "Set 2, all 27 recordings")])
+    live = os.path.join(ROOT, "live.md")
+    if os.path.exists(live):
+        md += read(live).rstrip().split("\n") + [""]
     md += ["## Callsigns with the suggestions from a list", "",
            "Decoders A and B show a blue suggestion `(CALL)` from a callsign list behind a word. Here a call that is",
            "right only in the suggestion counts too. The list is the set's `TEST.SCP`, which holds the calls sought,",
