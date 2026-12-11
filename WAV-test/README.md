@@ -123,12 +123,12 @@ through a virtual audio cable, AFC on, squelch off). Their copy is in `others/`.
 ## Real traffic from a contest
 
 21 minutes of 20 m audio recorded by OK1K in the CQ WW RTTY contest on 27 September 2026 (two screen recordings of
-the station, 3:25 and 18:15; the recordings themselves are not published). Unlike the test sets there is no reference
+the station, 3:25 and 18:15; their audio is in [`live/`](live), the logged QSOs in `live/qsos.csv`). Unlike the test sets there is no reference
 text, so the measure is what the operator logged: **8 QSOs were made during the recordings**. They were transcribed
 from the log window seen in the video and agree with the contest log.
 
 The operator retuned while working, so the audio was retuned offline first: the strongest 170 Hz tone pair was
-followed and moved to mark 2125 / space 2295. Every program got the same retuned audio and the same settings as above.
+followed and moved to mark 2125 / space 2295 (`tools/retune.swift`). Every program got the same retuned audio and the same settings as above.
 
 ### The 8 logged QSOs
 
